@@ -1,0 +1,1850 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Curso Excel Integral</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- SheetJS (XLSX) CDN para generar libros .xlsx reales con múltiples pestañas -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            excel: {
+              DEFAULT: '#107C41',
+              dark: '#185C37',
+              light: '#16924E',
+              tint: '#ECF7F1',
+              border: '#BFE4CE',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .hero-excel {
+      background: linear-gradient(135deg, #185C37 0%, #107C41 100%);
+      position: relative;
+    }
+
+    .hero-excel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+      background-size: 22px 22px;
+      pointer-events: none;
+    }
+
+    .sheet-target {
+      scroll-margin-top: 96px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- CINTA DISCRETA PARA MODO VISTA PREVIA DE INSTRUCTOR (?vista=instructor) -->
+  <div id="instructor-banner" class="hidden bg-amber-100 border-b border-amber-300 text-amber-950 text-xs sm:text-sm font-semibold py-2 px-4 text-center">
+    Modo Vista Previa de Instructor (Todos los módulos visibles)
+  </div>
+
+  <!-- BARRA DE NAVEGACIÓN SUPERIOR FIJA -->
+  <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Izquierda: Ícono verde corporativo + "Curso Excel Integral" -->
+      <a href="#inicio" onclick="handleNavClick(event, 'inicio')" class="flex items-center gap-2.5 group focus:outline-none">
+        <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-excel text-white shadow-xs group-hover:bg-excel-dark transition-colors">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2.5"></rect>
+            <line x1="3" y1="9" x2="21" y2="9"></line>
+            <line x1="3" y1="15" x2="21" y2="15"></line>
+            <line x1="9" y1="9" x2="9" y2="21"></line>
+            <line x1="15" y1="9" x2="15" y2="21"></line>
+          </svg>
+        </span>
+        <span class="font-bold text-slate-900 text-sm sm:text-base tracking-tight">Curso Excel Integral</span>
+      </a>
+
+      <!-- Derecha: Inicio + M1..M8 (sin botón de descarga) -->
+      <nav id="top-nav" aria-label="Navegación de módulos" class="flex flex-wrap items-center gap-1 sm:gap-1.5"></nav>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL DINÁMICO -->
+  <main id="app-content" class="flex-1"></main>
+
+  <!-- PIE DE PÁGINA GLOBAL -->
+  <footer class="bg-white border-t border-slate-200 py-6 px-4 text-center text-xs sm:text-sm text-slate-500 mt-14">
+    Programa Integral de Microsoft Excel - Portal del curso
+  </footer>
+
+  <!-- NOTIFICACIÓN TOAST NO INTRUSIVA -->
+  <div id="toast" role="status" aria-live="polite" class="fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2.5 translate-y-24 opacity-0 pointer-events-none transition-all duration-300 max-w-sm">
+    <svg class="w-4 h-4 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+      <polyline points="14 2 14 8 20 8"></polyline>
+      <line x1="8" y1="13" x2="16" y2="13"></line>
+      <line x1="8" y1="17" x2="16" y2="17"></line>
+    </svg>
+    <span id="toast-text"></span>
+  </div>
+
+  <script>
+const MODULOS_HABILITADOS = 1; // Cambia este número cada semana (1, 2, 3... hasta 8)
+const esVistaInstructor = new URLSearchParams(window.location.search).get('vista') === 'instructor';
+const limiteActivo = esVistaInstructor ? 8 : MODULOS_HABILITADOS;
+
+if (esVistaInstructor) {
+  document.getElementById('instructor-banner').classList.remove('hidden');
+}
+
+/* ==========================================================================
+   TEMARIO OFICIAL DE LOS 8 MÓDULOS Y SUS 40 HOJAS DE REFERENCIA RÁPIDA
+   ========================================================================== */
+const MODULES_DATA = [
+  {
+    id: 1,
+    title: "Entorno de Excel, Productividad y Formato Profesional",
+    summary: "Configura tu propia barra de herramientas en la Cinta de opciones, domina los atajos de teclado y aplica formatos numéricos y visuales ejecutivos.",
+    objective: "Dominar la navegación en la interfaz de Microsoft Excel, personalizar la Cinta de opciones para acelerar el trabajo diario y aplicar formatos profesionales de celda y documento.",
+    fileName: "01_Entorno_Productividad_Formato.xlsx",
+    sheets: [
+      {
+        num: "01",
+        title: "Interfaz de Excel, Barra de Acceso Rápido (QAT) y Cinta Personalizada",
+        explanation: "La interfaz de Excel se organiza en la Cinta de opciones (pestañas Inicio, Insertar, Datos, Fórmulas), el Cuadro de nombres (coordenada activa o nombre de rango), la Barra de fórmulas (edición del contenido real) y la Barra de estado inferior (que calcula al instante suma, promedio y recuento de las celdas seleccionadas).",
+        specialBlock: {
+          title: "Personalización de la Cinta de opciones: Crea tu propia barra de herramientas",
+          description: "Además de la Barra de herramientas de acceso rápido (QAT), crear una pestaña propia dentro de la Cinta de opciones te permite agrupar tus comandos más utilizados bajo categorías claras y visibles en todo momento:",
+          steps: [
+            "Haz clic en Archivo > Opciones (esquina inferior izquierda) y selecciona Personalizar cinta de opciones.",
+            "En la lista derecha ('Pestañas principales'), haz clic en el botón Nueva pestaña.",
+            "Selecciona 'Nueva pestaña (personalizada)', pulsa Cambiar nombre y asígnale un título corporativo (ej. Mis Herramientas).",
+            "Selecciona 'Nuevo grupo (personalizado)', pulsa Cambiar nombre (ej. Limpieza y Formato) y elige un icono.",
+            "En la columna izquierda, despliega 'Comandos disponibles en:' y selecciona Todos los comandos.",
+            "Agrega tus comandos frecuentes (Pegar valores, Borrar formatos, Inmovilizar paneles, Texto en columnas, Filtro automático) pulsando Agregar >> y confirma con Aceptar."
+          ]
+        },
+        syntax: `Pestaña Personalizada: [ Mis Herramientas ]
+ ├── Grupo 1: Edición y Limpieza  -> Pegar valores | Borrar formatos | Texto en columnas | Quitar duplicados
+ ├── Grupo 2: Vista y Filtros     -> Inmovilizar paneles | Filtro automático | Orden ascendente/descendente
+ └── Grupo 3: Auditoría           -> Rastrear precedentes | Mostrar fórmulas | Validación de datos
+
+Barra de Acceso Rápido (QAT):
+ [ Guardar ]  [ Deshacer ]  [ Rehacer ]  [ Pegar valores ]   -> Ejecutables con Alt + 1, Alt + 2...`,
+        exampleTable: {
+          headers: ["Elemento de Interfaz", "Ubicación", "Función Principal en el Flujo Diario"],
+          rows: [
+            ["Cinta Personalizada", "Pestaña superior propia", "Centraliza comandos frecuentes en grupos rotulados"],
+            ["Barra QAT", "Esquina superior izquierda", "Acceso directo en 1 clic mediante Alt + número"],
+            ["Cuadro de nombres", "Izquierda de barra de fórmulas", "Muestra celda activa o selecciona rangos nombrados"],
+            ["Barra de estado", "Borde inferior de ventana", "Calcula suma, recuento y promedio sin fórmulas"]
+          ]
+        },
+        tip: "En Archivo > Opciones > Personalizar cinta de opciones > Importar o exportar puedes guardar tu pestaña personalizada en un archivo .exportedUI para llevarla a cualquier equipo."
+      },
+      {
+        num: "02",
+        title: "Entorno de Trabajo: Libro, Hoja, Celda y Rango",
+        explanation: "Un archivo de Excel es un Libro (.xlsx) compuesto por una o varias Hojas de cálculo. Cada hoja es una cuadrícula formada por Columnas (letras A, B, C...) y Filas (números 1, 2, 3...). La intersección de columna y fila es una Celda (ej. C5), y un bloque rectangular continuo de celdas se denomina Rango (ej. B4:F25).",
+        syntax: `Celda individual:      C5                  -> Columna C, Fila 5
+Rango vertical:        B2:B50              -> Desde B2 hasta B50
+Rango horizontal:      A1:H1               -> Desde A1 hasta H1
+Bloque matricial:      A5:H40              -> Bloque completo de 8 columnas y 36 filas
+Referencia otra hoja:  '02_Celdas_y_Rangos'!$A$5:$A$30`,
+        exampleTable: {
+          headers: ["Notación", "Tipo de Referencia", "Alcance de Selección"],
+          rows: [
+            ["D8", "Celda única", "Intersección exacta de la columna D y la fila 8"],
+            ["C5:C45", "Rango columna", "41 celdas verticales continuas en la columna C"],
+            ["B4:G20", "Rango tabular", "Bloque rectangular de 6 columnas por 17 filas"],
+            ["'Datos'!$A$2:$D$50", "Rango entre hojas", "Bloque fijo en una hoja distinta del mismo libro"]
+          ]
+        },
+        tip: "Activa Vista > Inmovilizar > Inmovilizar fila superior para mantener visibles los encabezados al desplazarte por bases extensas."
+      },
+      {
+        num: "03",
+        title: "Inserción Rápida: Series, Autorrelleno y Relleno Rápido",
+        explanation: "Excel reconoce patrones numéricos, cronológicos y textuales. El controlador de relleno (cuadro verde en la esquina inferior derecha de la selección) proyecta series consecutivas, mientras que Relleno Rápido (Ctrl + E) detecta patrones de extracción o combinación de texto y los replica automáticamente en toda la columna.",
+        syntax: `1. Series correlativas:
+   Escribe "PRD-001" en A2 y "PRD-002" en A3 -> Selecciona A2:A3 -> Doble clic en el controlador verde.
+
+2. Relleno Rápido (Flash Fill - Ctrl + E):
+   Origen (B2):   carlos.mendoza@empresa.com | Finanzas | Norte
+   Ejemplo (C2):  Carlos Mendoza           <-- Escribe este primer patrón manualmente
+   Destino (C3):  [Presiona Ctrl + E]      <-- Excel completa toda la columna al instante`,
+        exampleTable: {
+          headers: ["Dato Original (Columna B)", "Patrón Escrito en Fila 1", "Resultado Automático con Ctrl + E"],
+          rows: [
+            ["carlos.mendoza@empresa.com | Finanzas", "Carlos Mendoza", "Carlos Mendoza"],
+            ["ana.torres@empresa.com | Operaciones", "(Automático)", "Ana Torres"],
+            ["luis.fernandez@empresa.com | Comercial", "(Automático)", "Luis Fernandez"]
+          ]
+        },
+        tip: "Para que Relleno Rápido (Ctrl + E) identifique el patrón sin errores, la columna destino debe estar pegada (adyacente) a la columna de origen."
+      },
+      {
+        num: "04",
+        title: "Atajos de Teclado Esenciales (Windows y Mac)",
+        explanation: "Dominar las combinaciones esenciales de teclado evita desplazamientos innecesarios con el mouse, acelera la selección de miles de registros y reduce errores operativos al editar fórmulas y formatos.",
+        syntax: `ACCIÓN EN EXCEL                        WINDOWS              MAC
+------------------------------------------------------------------------
+Ir al borde de una tabla de datos      Ctrl + Flechas       Cmd + Flechas
+Seleccionar hasta el final             Ctrl + Shift + ↓     Cmd + Shift + ↓
+Seleccionar toda la tabla activa       Ctrl + E (o Ctrl+*)  Cmd + A
+Abrir Formato de celdas                Ctrl + 1             Cmd + 1
+Relleno Rápido (Flash Fill)            Ctrl + E             Ctrl + E
+Insertar fecha actual fija             Ctrl + ;             Ctrl + ;
+Autosuma rápida                        Alt + =              Cmd + Shift + T
+Editar celda activa sin mouse          F2                   Ctrl + U`,
+        exampleTable: {
+          headers: ["Tarea Operativa", "Atajo Windows", "Atajo Mac"],
+          rows: [
+            ["Saltar a la última fila con datos", "Ctrl + ↓", "Cmd + ↓"],
+            ["Seleccionar columna completa de datos", "Ctrl + Shift + ↓", "Cmd + Shift + ↓"],
+            ["Abrir ventana de Formato de celdas", "Ctrl + 1", "Cmd + 1"],
+            ["Insertar fórmula SUMA automáticamente", "Alt + =", "Cmd + Shift + T"]
+          ]
+        },
+        tip: "Presionar Ctrl + E (o Ctrl + *) estando dentro de una celda con datos selecciona automáticamente todo el bloque contiguo de la tabla."
+      },
+      {
+        num: "05",
+        title: "Formatos Profesionales de Número, Fecha y Documento",
+        explanation: "Dar formato profesional comunica jerarquía visual y precisión numérica sin alterar el dato real almacenado. Nunca escribas símbolos de moneda ($) ni signos de porcentaje (%) manualmente dentro de una celda numérica: aplícalos mediante formato de celda.",
+        syntax: `Códigos de formato personalizado (Ctrl + 1 > Número > Personalizada):
+
+Moneda con separador de miles:   $#,##0.00
+Porcentaje a un decimal:         0.0%
+Fecha corta estándar:            dd/mm/yyyy
+Fecha ejecutiva con mes:         dd-mmm-yyyy        --> Muestra: 18-may-2026
+Positivos / Negativos / Cero:    #,##0;[Rojo]-#,##0;"-"`,
+        exampleTable: {
+          headers: ["Valor Almacenado", "Código de Formato", "Visualización en Celda"],
+          rows: [
+            ["14850.5", "$#,##0.00", "$14,850.50"],
+            ["0.2465", "0.0%", "24.7%"],
+            ["46160", "dd-mmm-yyyy", "18-may-2026"],
+            ["-320", "#,##0;[Rojo]-#,##0;\"-\"", "-320 (en rojo)"]
+          ]
+        },
+        tip: "Si escribes '$ 250' manualmente como texto, Excel no podrá sumarlo. Con formato numérico, el valor sigue siendo 250 y funciona en cualquier cálculo."
+      }
+    ]
+  },
+  {
+    id: 2,
+    title: "Tablas, Validación y Consolidación de Datos",
+    summary: "Convierte rangos en Tablas oficiales (Ctrl+T), aplica ordenamiento multinivel y filtros avanzados, valida entradas y consolida múltiples hojas.",
+    objective: "Estructurar bases de datos tabulares limpias mediante Tablas de Excel, prevenir errores de captura con validación de datos y consolidar información de múltiples hojas.",
+    fileName: "02_Tablas_Validacion_Consolidacion.xlsx",
+    sheets: [
+      {
+        num: "01",
+        title: "Conversión y Gestión de Tablas Oficiales de Excel (Ctrl + T)",
+        explanation: "Convertir un rango de datos en una Tabla oficial de Excel (Ctrl + T) crea un objeto dinámico que expande automáticamente fórmulas, formatos y rangos hacia gráficos y tablas dinámicas cada vez que agregas nuevas filas.",
+        syntax: `1. Ubica el cursor en cualquier celda dentro del bloque de datos.
+2. Presiona Ctrl + T (Windows) o Cmd + T (Mac) y confirma "La tabla tiene encabezados".
+3. En Diseño de tabla > Nombre de la tabla: asigna un nombre claro (ej. Tabla_Ventas).
+4. Marca "Fila de totales" para activar cálculos dinámicos (SUBTOTALES) al filtrar.
+
+Referencia estructurada dentro de la tabla:
+=[@Unidades] * [@Precio_Unitario]`,
+        exampleTable: {
+          headers: ["Característica", "Rango Normal Pintado", "Tabla Oficial (Ctrl + T)"],
+          rows: [
+            ["Expansión al agregar filas", "Manual (hay que ajustar fórmulas)", "Automática en fórmulas y gráficos"],
+            ["Fila de totales al filtrar", "SUMA incluye filas ocultas", "Recalcula solo filas visibles"],
+            ["Encabezados al bajar", "Desaparecen de vista", "Reemplazan letras A, B, C arriba"]
+          ]
+        },
+        tip: "Mantén siempre encabezados únicos en una sola fila y evita celdas combinadas o filas totalmente vacías dentro de una Tabla oficial."
+      },
+      {
+        num: "02",
+        title: "Ordenamiento Multinivel y Filtros Avanzados",
+        explanation: "Mientras el autofiltro estándar filtra columna por columna, el Ordenamiento personalizado (Datos > Ordenar) permite jerarquizar por varios niveles sucesivos, y el Filtro avanzado (Datos > Avanzadas) extrae registros únicos sin duplicados o aplica criterios complejos.",
+        syntax: `Extracción de valores únicos con Filtro Avanzado:
+1. Pestaña Datos > grupo Ordenar y filtrar > Avanzadas.
+2. Selecciona "Copiar a otro lugar".
+3. Rango de la lista: selecciona la columna origen (ej. $D$5:$D$30).
+4. Copiar a: indica la celda vacía destino (ej. $K$5).
+5. Marca [✓] "Solo registros únicos" y pulsa Aceptar.`,
+        exampleTable: {
+          headers: ["Nivel de Orden", "Columna Evaluada", "Criterio Aplicado"],
+          rows: [
+            ["Nivel 1 (Principal)", "Sucursal", "Orden alfabético (A a Z)"],
+            ["Nivel 2 (Desempate)", "Categoría", "Lista personalizada (Software, Hardware, Servicios)"],
+            ["Nivel 3 (Prioridad)", "Monto_USD", "De mayor a menor"]
+          ]
+        },
+        tip: "En Datos > Ordenar, selecciona 'Lista personalizada' en la columna Orden cuando necesites ordenar prioridades lógicas como Alta, Media y Baja."
+      },
+      {
+        num: "03",
+        title: "Validación de Datos y Listas Desplegables Dinámicas",
+        explanation: "La Validación de Datos (Datos > Validación de datos) actúa como un control preventivo en la captura de información, impidiendo categorías mal escritas, fechas fuera de rango o montos inválidos.",
+        syntax: `1. Selecciona las celdas de entrada del usuario (ej. B5:B25).
+2. Ve a Datos > Validación de datos > pestaña Configuración.
+3. Permitir: Lista  |  Origen: =$G$5:$G$10 (o rango de una Tabla oficial).
+4. Pestaña Mensaje de error > Estilo: "Alto" > escribe un título y mensaje guía claro.`,
+        exampleTable: {
+          headers: ["Campo Validado", "Tipo de Permitir", "Regla Configurada"],
+          rows: [
+            ["Sucursal", "Lista", "Origen vinculado al catálogo maestro ($G$5:$G$8)"],
+            ["Fecha_Registro", "Fecha", "Entre 01/01/2026 y =HOY()"],
+            ["Cantidad", "Número entero", "Mayor que 0 y menor o igual a 500"]
+          ]
+        },
+        tip: "Si vinculas el origen de una lista desplegable a la columna de una Tabla oficial mediante INDIRECTO(\"Tabla_Cat[Sucursal]\"), la lista crecerá automáticamente al añadir nuevos elementos."
+      },
+      {
+        num: "04",
+        title: "Eliminación de Duplicados y Limpieza Estructural",
+        explanation: "Las herramientas de limpieza de la pestaña Datos permiten separar textos concatenados en columnas independientes (Texto en columnas) y purgar registros repetidos de forma controlada (Quitar duplicados).",
+        syntax: `1. Dividir datos importados:
+   Selecciona la columna > Datos > Texto en columnas > Delimitados (ej. "|" o ";").
+   * Si hay códigos con ceros a la izquierda (ej. 00105), márcalos como "Texto" en el paso 3.
+
+2. Eliminar registros duplicados:
+   Selecciona toda la tabla > Datos > Quitar duplicados > Marca únicamente la columna llave (ID).`,
+        exampleTable: {
+          headers: ["Texto Importado Crudo", "Columna 1 (Texto)", "Columna 2", "Columna 3 (Número)"],
+          rows: [
+            ["00101|Norte|2400", "00101", "Norte", "2400"],
+            ["00102|Centro|5100", "00102", "Centro", "5100"],
+            ["00101|Norte|2400 (Duplicado)", "(Eliminado al purgar)", "-", "-"]
+          ]
+        },
+        tip: "Antes de ejecutar Quitar duplicados, selecciona la columna llave y aplica Inicio > Formato condicional > Reglas para resaltar celdas > Duplicar valores para revisar qué filas se eliminarán."
+      },
+      {
+        num: "05",
+        title: "Consolidación de Datos de Múltiples Hojas",
+        explanation: "Cuando recibes reportes con la misma estructura provenientes de distintas sucursales o departamentos, la herramienta Consolidar (Datos > Consolidar) unifica y suma los valores automáticamente agrupando por los rótulos de fila y columna.",
+        syntax: `1. Haz clic en la celda superior izquierda donde nacerá el resumen (ej. A5).
+2. Ve a Datos > Herramientas de datos > Consolidar.
+3. Función: Suma.
+4. En Referencia, selecciona el rango de cada hoja (incluyendo encabezados) y pulsa "Agregar".
+5. Marca: [✓] Fila superior  y  [✓] Columna izquierda. Pulsa Aceptar.`,
+        exampleTable: {
+          headers: ["Categoría", "Hoja Norte", "Hoja Centro", "Hoja Sur", "Consolidado Total"],
+          rows: [
+            ["Software", "$14,500", "$12,800", "$9,400", "$36,700"],
+            ["Hardware", "$22,400", "$19,600", "$15,200", "$57,200"],
+            ["Servicios", "$8,900", "$11,200", "$7,600", "$27,700"]
+          ]
+        },
+        tip: "La consolidación por categoría no exige que los productos estén en exactamente la misma fila en cada hoja, siempre que los nombres de los rótulos coincidan."
+      }
+    ]
+  },
+  {
+    id: 3,
+    title: "Fórmulas, Operadores y Funciones Básicas",
+    summary: "Domina la jerarquía de operadores, el anclaje de celdas ($A$1), las funciones de agregación y conteo, los extremos posicionales y el redondeo.",
+    objective: "Plantear fórmulas aritméticas y estadísticas precisas comprendiendo el orden de precedencia, el anclaje de referencias ($) y las funciones esenciales de cálculo y redondeo.",
+    fileName: "03_Formulas_Operadores_Basicas.xlsx",
+    sheets: [
+      {
+        num: "01",
+        title: "Estructura de Fórmulas, Precedencia y Auditoría",
+        explanation: "Toda fórmula comienza con el signo igual (=) y opera sobre referencias de celda. Excel evalúa los operadores siguiendo una jerarquía estricta (PEMDAS): 1° Paréntesis (), 2° Porcentaje %, 3° Potencia ^, 4° Multiplicación/División (* /), 5° Suma/Resta (+ -).",
+        syntax: `Variación porcentual correcta:   =(Monto_Actual - Monto_Anterior) / Monto_Anterior
+Precio con descuento e IVA:      =(Precio * Cantidad) * (1 - Descuento) * (1 + IVA)
+
+Herramientas de Auditoría (Pestaña Fórmulas > Auditoría de fórmulas):
+• Rastrear precedentes: muestra con flechas azules qué celdas alimentan la fórmula activa.
+• Evaluar fórmula: ejecuta el cálculo paso a paso para detectar dónde ocurre un error.`,
+        exampleTable: {
+          headers: ["Código de Error", "Causa Habitual", "Solución Rápida"],
+          rows: [
+            ["#DIV/0!", "División entre cero o celda vacía", "Verificar divisor o proteger con SI.ERROR"],
+            ["#VALOR!", "Operación aritmética sobre texto", "Revisar que no haya espacios o texto en celdas numéricas"],
+            ["#NOMBRE?", "Nombre de función mal escrito", "Corregir ortografía de función o comillas de texto"],
+            ["#####", "Columna estrecha para el número", "Doble clic en el borde derecho de la columna"]
+          ]
+        },
+        tip: "Presiona Ctrl + ` (acento grave) para alternar la vista de toda la hoja entre resultados calculados y fórmulas escritas."
+      },
+      {
+        num: "02",
+        title: "Referencias Relativas, Absolutas ($A$1) y Mixtas",
+        explanation: "Al copiar o arrastrar una fórmula hacia otras celdas, Excel ajusta las coordenadas relativas al desplazamiento. El signo dólar ($) actúa como un candado que fija la columna, la fila o ambas.",
+        syntax: `Matriz de precios con Referencias Mixtas:
+Precios base en columna B (B5:B20) y porcentajes de descuento en fila 4 (C4:G4).
+En la celda C5 escribe una única fórmula:
+
+   =$B5 * (1 - C$4)
+
+• $B5 fija la columna B (el precio siempre está en B).
+• C$4 fija la fila 4 (el descuento siempre está en la fila 4).
+• Tecla F4 alterna: A1 -> $A$1 -> A$1 -> $A1.`,
+        exampleTable: {
+          headers: ["Notación", "Tipo de Referencia", "Comportamiento al Arrastrar"],
+          rows: [
+            ["A1", "Relativa", "Cambian tanto la columna como la fila"],
+            ["$A$1", "Absoluta", "Quedan fijas la columna y la fila (tasas, IVA, tipo de cambio)"],
+            ["$A1", "Mixta (columna fija)", "La columna A no se mueve al arrastrar horizontalmente"],
+            ["A$1", "Mixta (fila fija)", "La fila 1 no baja al arrastrar verticalmente"]
+          ]
+        },
+        tip: "Coloca siempre los parámetros globales (IVA, tasa de comisión, tipo de cambio) en celdas independientes con referencia absoluta ($B$2) en lugar de escribirlos dentro de las fórmulas."
+      },
+      {
+        num: "03",
+        title: "Funciones de Agregación: SUMA, PROMEDIO, CONTAR, CONTARA",
+        explanation: "Las funciones esenciales de agregación y conteo permiten resumir rangos de datos en indicadores inmediatos, diferenciando entre celdas numéricas y registros no vacíos.",
+        syntax: `=SUMA(D5:D30)                 --> Suma todos los valores numéricos del rango
+=PROMEDIO(D5:D30)             --> Calcula la media aritmética (ignora celdas vacías)
+=CONTAR(D5:D30)               --> Cuenta únicamente celdas que contienen números o fechas
+=CONTARA(B5:B30)              --> Cuenta cualquier celda que NO esté vacía (texto o número)`,
+        exampleTable: {
+          headers: ["Función", "Evalúa Textos", "Evalúa Celdas Vacías", "Uso Recomendado"],
+          rows: [
+            ["SUMA", "Los ignora", "Las ignora", "Totales financieros y de unidades"],
+            ["PROMEDIO", "Los ignora", "Las ignora (sí incluye 0)", "Ticket promedio o rendimiento medio"],
+            ["CONTAR", "No los cuenta", "No las cuenta", "Contar facturas con monto numérico"],
+            ["CONTARA", "Sí los cuenta", "No las cuenta", "Contar total de registros capturados"]
+          ]
+        },
+        tip: "Si necesitas saber cuántas celdas quedaron incompletas en una columna, utiliza =CONTAR.BLANCO(rango)."
+      },
+      {
+        num: "04",
+        title: "Extremos y Posición: MAX, MIN, K.ESIMO.MAYOR y MENOR",
+        explanation: "Mientras MAX y MIN devuelven el valor más alto y más bajo absoluto de un rango, K.ESIMO.MAYOR y K.ESIMO.MENOR permiten extraer el 1°, 2°, 3° o n-ésimo valor más alto o más bajo para construir rankings dinámicos.",
+        syntax: `=MAX(D5:D30)                  --> Valor máximo absoluto del rango
+=MIN(D5:D30)                  --> Valor mínimo absoluto del rango
+=K.ESIMO.MAYOR(D5:D30; 1)     --> 1° valor más alto (equivale a MAX)
+=K.ESIMO.MAYOR(D5:D30; 2)     --> 2° valor más alto del rango
+=K.ESIMO.MENOR(D5:D30; 3)     --> 3° valor más bajo del rango`,
+        exampleTable: {
+          headers: ["Posición Ranking", "Fórmula Aplicada", "Resultado Obtenido"],
+          rows: [
+            ["1° Mejor Venta", "=K.ESIMO.MAYOR($D$5:$D$20; 1)", "$48,500"],
+            ["2° Mejor Venta", "=K.ESIMO.MAYOR($D$5:$D$20; 2)", "$42,100"],
+            ["3° Mejor Venta", "=K.ESIMO.MAYOR($D$5:$D$20; 3)", "$39,800"],
+            ["Menor Venta", "=MIN($D$5:$D$20)", "$11,200"]
+          ]
+        },
+        tip: "Referencia una celda con los números 1, 2, 3 en el argumento 'k' de K.ESIMO.MAYOR para crear un cuadro Top 5 arrastrando una sola fórmula."
+      },
+      {
+        num: "05",
+        title: "Redondeo y Precisión: REDONDEAR, ENTERO y TRUNCAR",
+        explanation: "El formato de celda solo oculta decimales visualmente, pero Excel conserva todos los decimales internos al sumar. REDONDEAR ajusta el valor numérico real según reglas matemáticas, mientras que ENTERO y TRUNCAR extraen la parte entera.",
+        syntax: `=REDONDEAR(C5 * $B$2; 2)      --> Redondea el valor real a 2 decimales
+=ENTERO(8.95)                 --> Devuelve 8 (redondea hacia el entero inferior)
+=ENTERO(-8.95)                --> Devuelve -9 (entero inferior en recta numérica)
+=TRUNCAR(8.956; 2)            --> Corta en 2 decimales sin redondear: 8.95`,
+        exampleTable: {
+          headers: ["Número Original", "REDONDEAR(num; 1)", "ENTERO(num)", "TRUNCAR(num; 0)"],
+          rows: [
+            ["124.68", "124.7", "124", "124"],
+            ["124.62", "124.6", "124", "124"],
+            ["-4.75", "-4.8", "-5", "-4"]
+          ]
+        },
+        tip: "En cuadros de facturación e impuestos, envuelve el cálculo del impuesto en REDONDEAR(...; 2) para evitar diferencias de centavos al cuadrar totales."
+      }
+    ]
+  },
+  {
+    id: 4,
+    title: "Lógica Condicional, Texto y Fechas",
+    summary: "Automatiza decisiones con SI, SI.CONJUNTO, Y/O y SI.ERROR, calcula totales multicriterio y limpia textos y fechas operativas.",
+    objective: "Automatizar reglas de negocio mediante funciones lógicas, agregaciones condicionales multicriterio y funciones de normalización de texto y gestión de fechas.",
+    fileName: "04_Logica_Texto_Fechas.xlsx",
+    sheets: [
+      {
+        num: "01",
+        title: "Toma de Decisiones: SI, SI Anidado y SI.CONJUNTO",
+        explanation: "Las funciones lógicas evalúan si una condición se cumple (VERDADERO) o no (FALSO) para devolver distintos resultados. SI resuelve decisiones binarias o encadenadas, mientras que SI.CONJUNTO evalúa múltiples pruebas en secuencia limpia.",
+        syntax: `1. Decisión binaria con SI:
+=SI(D5 >= $B$2; "Meta Cumplida"; "Por Debajo")
+
+2. Múltiples tramos con SI anidado:
+=SI(D5 >= 100000; "Platino"; SI(D5 >= 50000; "Oro"; "Estándar"))
+
+3. Múltiples tramos con SI.CONJUNTO (VERDADERO actúa como caso por defecto):
+=SI.CONJUNTO(D5 >= 100000; "Platino"; D5 >= 50000; "Oro"; VERDADERO; "Estándar")`,
+        exampleTable: {
+          headers: ["Facturación Anual", "Condición Evaluada", "Categoría Asignada"],
+          rows: [
+            ["$118,000", ">= $100,000", "Platino"],
+            ["$68,500", ">= $50,000 y < $100,000", "Oro"],
+            ["$32,000", "< $50,000", "Estándar"]
+          ]
+        },
+        tip: "No encierres números entre comillas dentro de un SI (escribe 0, no \"0\"), ya que Excel los convertiría en texto y no se sumarían."
+      },
+      {
+        num: "02",
+        title: "Operadores Lógicos: Y, O y Manejo de Errores con SI.ERROR",
+        explanation: "Las funciones Y y O permiten combinar múltiples condiciones dentro de una prueba lógica, mientras que SI.ERROR captura errores (#DIV/0!, #N/D, #VALOR!) y los sustituye por un valor limpio.",
+        syntax: `Y(cond1; cond2): exige que TODAS las condiciones sean verdaderas:
+=SI(Y(D5 >= 50000; E5 >= 0.95); D5 * 0.08; 0)
+
+O(cond1; cond2): basta con que AL MENOS UNA condición sea verdadera:
+=SI(O(F5 > 30; G5 > 15000); "Revisión Crediticia"; "Aprobado")
+
+Manejo preventivo de errores con SI.ERROR:
+=SI.ERROR((Ingresos - Costos) / Ingresos; 0)`,
+        exampleTable: {
+          headers: ["Ejecutivo", "Ventas", "Cobranza %", "Resultado SI + Y"],
+          rows: [
+            ["Carlos Mendoza", "$62,400", "98%", "$4,992 (Cumple ambas)"],
+            ["Ana Torres", "$48,500", "96%", "$0 (Ventas < $50,000)"],
+            ["Luis Fernandez", "$74,100", "88%", "$0 (Cobranza < 95%)"]
+          ]
+        },
+        tip: "Si el resultado de SI.ERROR se utilizará después en sumas o promedios, devuelve 0 en lugar de texto."
+      },
+      {
+        num: "03",
+        title: "Agregación Condicional: SUMAR.SI.CONJUNTO y CONTAR.SI.CONJUNTO",
+        explanation: "Permiten calcular sumas y recuentos segmentados únicamente sobre los registros que cumplen uno o varios criterios simultáneos, sin necesidad de filtrar ni alterar la base.",
+        syntax: `Sumar montos que cumplen múltiples criterios (el rango_suma va PRIMERO):
+=SUMAR.SI.CONJUNTO($H$5:$H$150; $C$5:$C$150; $A5; $G$5:$G$150; "Pagado")
+
+Contar registros que cumplen múltiples criterios:
+=CONTAR.SI.CONJUNTO($C$5:$C$150; $A5; $H$5:$H$150; ">" & $B$2)`,
+        exampleTable: {
+          headers: ["Región", "Estatus Filtrado", "Total Facturado", "Operaciones"],
+          rows: [
+            ["Norte", "Pagado", "$33,700", "2"],
+            ["Centro", "Pagado", "$16,800", "1"],
+            ["Sur", "Pagado", "$11,400", "1"]
+          ]
+        },
+        tip: "Todos los rangos dentro de SUMAR.SI.CONJUNTO y CONTAR.SI.CONJUNTO deben tener exactamente el mismo número de filas; de lo contrario devolverán #VALOR!."
+      },
+      {
+        num: "04",
+        title: "Manipulación de Texto: IZQUIERDA, DERECHA, EXTRAE, UNIRCADENAS y ESPACIOS",
+        explanation: "Las funciones de texto permiten normalizar registros exportados de sistemas externos, eliminar espacios ocultos, extraer segmentos de códigos y combinar textos con delimitadores automáticos.",
+        syntax: `Limpiar espacios dobles/iniciales y capitalizar nombre:
+=NOMPROPIO(ESPACIOS(B5))
+
+Extraer subcadenas de un código (ej. "FAC-2026-089"):
+=IZQUIERDA(A5; 3)                 --> "FAC"
+=EXTRAE(A5; 5; 4)                 --> "2026"
+=DERECHA(A5; 3)                   --> "089"
+
+Unir textos con separador ignorando celdas vacías:
+=UNIRCADENAS(" | "; VERDADERO; C5; D5; E5)`,
+        exampleTable: {
+          headers: ["Texto Crudo", "Fórmula Aplicada", "Texto Normalizado"],
+          rows: [
+            ["\"   carlos   mendoza  \"", "=NOMPROPIO(ESPACIOS(B5))", "Carlos Mendoza"],
+            ["\"FAC-2026-089\"", "=EXTRAE(A5; 5; 4)", "2026"],
+            ["\"Norte\", \"\", \"Activo\"", "=UNIRCADENAS(\" - \"; VERDADERO; C5:E5)", "Norte - Activo"]
+          ]
+        },
+        tip: "Tras depurar una columna con fórmulas de texto, cópiala y ejecuta Pegar valores sobre los datos originales para conservar el texto limpio."
+      },
+      {
+        num: "05",
+        title: "Cálculo de Fechas y Tiempos: HOY, SIFECHA, DIAS.LAB y FIN.MES",
+        explanation: "Excel almacena las fechas como números enteros correlativos, lo que permite medir antigüedades exactas, contabilizar días laborables efectivos y calcular fechas de cierre de mes.",
+        syntax: `Fecha actual dinámica del sistema:
+=HOY()
+
+Antigüedad en años ("Y"), meses ("M") o días ("D") completos:
+=SIFECHA(Fecha_Ingreso; HOY(); "Y")
+
+Días hábiles efectivos entre dos fechas (omitiendo fines de semana y feriados):
+=DIAS.LAB(Fecha_Solicitud; Fecha_Entrega; $H$5:$H$12)
+
+Último día calendario del mes actual (0) o siguiente (1):
+=FIN.MES(Fecha_Factura; 0)`,
+        exampleTable: {
+          headers: ["Fecha Inicio", "Fecha Corte / Fin", "Fórmula Aplicada", "Resultado"],
+          rows: [
+            ["12/04/2021", "HOY()", "=SIFECHA(A5; HOY(); \"Y\")", "5 años"],
+            ["04/05/2026", "15/05/2026", "=DIAS.LAB(A5; B5)", "10 días hábiles"],
+            ["14/05/2026", "+1 mes cierre", "=FIN.MES(A5; 1)", "30/06/2026"]
+          ]
+        },
+        tip: "Si al restar dos fechas Excel muestra una fecha de enero de 1900 en lugar de un número de días, cambia el formato de la celda a General o Número."
+      }
+    ]
+  },
+  {
+    id: 5,
+    title: "Funciones de Búsqueda y Referencia",
+    summary: "Conecta tablas operativas con catálogos maestros mediante BUSCARV, BUSCARX, INDICE + COINCIDIR, búsquedas de doble entrada e INDIRECTO/DESREF.",
+    objective: "Integrar información dispersa en múltiples tablas o catálogos mediante funciones de búsqueda exacta, bidireccional, matricial de doble entrada y referencias dinámicas.",
+    fileName: "05_Busqueda_y_Referencia.xlsx",
+    sheets: [
+      {
+        num: "01",
+        title: "BUSCARV: Sintaxis, Coincidencia Exacta y Limitaciones",
+        explanation: "BUSCARV busca un identificador verticalmente en la primera columna de la izquierda de una matriz catálogo y devuelve el dato ubicado en el número de columna indicado hacia la derecha.",
+        syntax: `Sintaxis base (0 o FALSO exige coincidencia exacta):
+=BUSCARV(valor_buscado; matriz_tabla; indicador_columnas; 0)
+
+Ejemplo protegido con SI.ERROR y matriz fijada ($):
+=SI.ERROR(BUSCARV(B5; $G$5:$I$25; 2; 0); "Código no registrado")
+
+Limitaciones clave:
+1. La columna de búsqueda debe ser obligatoriamente la primera de la matriz.
+2. Si se inserta una columna intermedia en el catálogo, el número de columna queda desfasado.`,
+        exampleTable: {
+          headers: ["SKU Pedido", "Matriz Catálogo ($G$5:$I$25)", "Columna 2 (Descripción)", "Columna 3 (Precio)"],
+          rows: [
+            ["SKU-A1", "Col 1: SKU | Col 2: Desc | Col 3: Precio", "Monitor Ejecutivo 27\"", "$340.00"],
+            ["SKU-B2", "Col 1: SKU | Col 2: Desc | Col 3: Precio", "Laptop Corporativa i7", "$1,150.00"],
+            ["SKU-Z9", "No existe en catálogo", "Código no registrado", "$0.00"]
+          ]
+        },
+        tip: "Ancla siempre la matriz catálogo con F4 ($G$5:$I$25) antes de arrastrar la fórmula hacia abajo."
+      },
+      {
+        num: "02",
+        title: "BUSCARX: Búsqueda Bidireccional y Manejo Nativo de Errores",
+        explanation: "BUSCARX reemplaza y supera a BUSCARV: permite buscar hacia la izquierda o derecha seleccionando columnas independientes, realiza coincidencia exacta por defecto, incluye control de error nativo y admite búsqueda inversa (de abajo hacia arriba).",
+        syntax: `Búsqueda bidireccional (hacia la izquierda o derecha):
+=BUSCARX(B5; $H$5:$H$25; $F$5:$F$25; "Cliente no encontrado")
+
+Obtener el último movimiento registrado (modo_de_búsqueda = -1):
+=BUSCARX(B5; $F$5:$F$50; $H$5:$H$50; 0; 0; -1)`,
+        exampleTable: {
+          headers: ["ID Buscado", "Columna Búsqueda (H)", "Columna Retorno (F - Izquierda)", "Resultado BUSCARX"],
+          rows: [
+            ["CLI-102", "ID_Cliente_Cat", "Razón Social (a la izquierda)", "Comercial Centro Ltda."],
+            ["CLI-101", "ID_Cliente_Cat", "Razón Social (a la izquierda)", "Inversiones Norte S.A."],
+            ["CLI-999", "No encontrado", "Argumento 4 nativo", "Cliente no encontrado"]
+          ]
+        },
+        tip: "Con BUSCARX puedes insertar o eliminar columnas en tu tabla maestra sin que la fórmula se rompa, ya que apunta a rangos individuales."
+      },
+      {
+        num: "03",
+        title: "Combinación Clásica: INDICE + COINCIDIR",
+        explanation: "La combinación INDICE + COINCIDIR separa la localización de la posición de la extracción del dato: COINCIDIR encuentra el número de fila exacta donde está el código e INDICE extrae el valor correspondiente en cualquier columna.",
+        syntax: `Estructura universal para buscar en cualquier dirección:
+=SI.ERROR(INDICE(columna_retorno; COINCIDIR(valor_buscado; columna_busqueda; 0)); "Sin registro")
+
+Ejemplo aplicado:
+=SI.ERROR(INDICE($F$5:$F$25; COINCIDIR(B5; $H$5:$H$25; 0)); "Sin registro")`,
+        exampleTable: {
+          headers: ["Paso Interno", "Función Ejecutada", "Valor Intermedio / Final"],
+          rows: [
+            ["1. Localizar fila", "COINCIDIR(\"EMP-03\"; $H$5:$H$25; 0)", "Fila relativa: 3"],
+            ["2. Extraer dato", "INDICE($F$5:$F$25; 3)", "Luis Fernandez"],
+            ["3. Blindar error", "SI.ERROR(...; \"Sin registro\")", "Luis Fernandez"]
+          ]
+        },
+        tip: "Verifica siempre que el rango de INDICE y el rango de COINCIDIR tengan exactamente las mismas filas iniciales y finales."
+      },
+      {
+        num: "04",
+        title: "Búsqueda de Dos Entradas (Matriz Fila y Columna)",
+        explanation: "Cuando necesitas cruzar simultáneamente un criterio vertical (fila) y un criterio horizontal (columna) —como tarifas por peso y zona geográfica—, anidar dos funciones COINCIDIR dentro de INDICE resuelve el cruce matricial exacto.",
+        syntax: `Sintaxis de cruce bidimensional (Fila + Columna):
+=INDICE(matriz_valores; COINCIDIR(valor_fila; rango_filas; 0); COINCIDIR(valor_col; rango_columnas; 0))
+
+Ejemplo aplicado en tarifario ($G$5:$I$7):
+=INDICE($G$5:$I$7; COINCIDIR(B5; $F$5:$F$7; 0); COINCIDIR(C5; $G$4:$I$4; 0))`,
+        exampleTable: {
+          headers: ["Tipo Carga \\ Zona", "Norte", "Centro", "Sur"],
+          rows: [
+            ["Liviano", "$15.00", "$18.00", "$22.00"],
+            ["Estándar", "$25.00", "$30.00", "$35.00"],
+            ["Pesado", "$40.00", "$48.00", "$55.00"]
+          ]
+        },
+        tip: "Asegúrate de que 'matriz_valores' ($G$5:$I$7) incluya únicamente los datos internos sin los encabezados de fila ni de columna."
+      },
+      {
+        num: "05",
+        title: "Referencias Dinámicas con INDIRECTO y DESREF",
+        explanation: "INDIRECTO convierte una cadena de texto (como el nombre de una hoja o rango elegido en una lista desplegable) en una referencia activa, mientras que DESREF construye rangos móviles desplazados un número determinado de filas y columnas.",
+        syntax: `Sumar dinámicamente la hoja seleccionada en la celda B2:
+=SUMA(INDIRECTO("'" & B2 & "'!D5:D30"))
+
+Calcular promedio móvil de los últimos 3 periodos a partir de D7:
+=PROMEDIO(DESREF(D7; -2; 0; 3; 1))`,
+        exampleTable: {
+          headers: ["Selector en Celda B2", "Cadena Construida por INDIRECTO", "Acción Ejecutada"],
+          rows: [
+            ["Norte", "'Norte'!D5:D30", "Suma el rango D5:D30 de la pestaña Norte"],
+            ["Centro", "'Centro'!D5:D30", "Suma el rango D5:D30 de la pestaña Centro"],
+            ["Sur", "'Sur'!D5:D30", "Suma el rango D5:D30 de la pestaña Sur"]
+          ]
+        },
+        tip: "Usa INDIRECTO para crear resúmenes consolidados dinámicos donde el usuario cambia de sucursal o mes desde una sola celda desplegable."
+      }
+    ]
+  },
+  {
+    id: 6,
+    title: "Tablas Dinámicas y Segmentación",
+    summary: "Prepara bases tabulares, resume grandes volúmenes con Tablas Dinámicas, crea campos calculados y sincroniza paneles con segmentadores.",
+    objective: "Resumir, agrupar y explorar grandes volúmenes de registros mediante Tablas Dinámicas interactivas, campos calculados y paneles de segmentación sincronizados.",
+    fileName: "06_Tablas_Dinamicas_Segmentacion.xlsx",
+    sheets: [
+      {
+        num: "01",
+        title: "Preparación de Datos y Creación de Tablas Dinámicas",
+        explanation: "Una Tabla Dinámica es un motor de resumen interactivo capaz de cruzar miles de registros en segundos sin escribir fórmulas y sin modificar la tabla de origen.",
+        syntax: `1. Limpia el origen (sin celdas combinadas ni filas vacías) y conviértelo en Tabla (Ctrl + T).
+2. Ve a Insertar > Tabla dinámica > En una nueva hoja de cálculo.
+3. Distribuye los campos:
+   • Filas:    Categoría / Ejecutivo
+   • Columnas: Región
+   • Valores:  Suma de Ingresos
+4. Pestaña Diseño > Diseño de informe > Mostrar en formato tabular.`,
+        exampleTable: {
+          headers: ["Cuadrante", "Tipo de Campo Recomendado", "Efecto en el Reporte"],
+          rows: [
+            ["Filas", "Categorías de texto o fechas", "Lista los elementos verticalmente"],
+            ["Columnas", "Años, trimestres o regiones", "Compara categorías horizontalmente"],
+            ["Valores", "Campos numéricos (Ingresos, Unidades)", "Agrega por Suma, Cuenta o Promedio"],
+            ["Filtros", "Variables globales de contexto", "Filtra todo el informe desde la cabecera"]
+          ]
+        },
+        tip: "Si al arrastrar un campo numérico a Valores aparece 'Cuenta' en lugar de 'Suma', revisa la columna de origen en busca de celdas vacías o con texto."
+      },
+      {
+        num: "02",
+        title: "Configuración de Campos de Valor, Porcentajes y Agrupación",
+        explanation: "Un mismo campo numérico puede arrastrarse varias veces al cuadrante Valores para mostrar el monto absoluto junto a su participación porcentual y variación, mientras que Agrupar resume fechas diarias en trimestres y años.",
+        syntax: `Mostrar participación porcentual:
+Clic derecho en columna de valores > Mostrar valores como > % del total general.
+
+Agrupar fechas por Trimestre y Año:
+Clic derecho sobre una fecha en Filas > Agrupar > selecciona "Trimestres" y "Años".
+
+Formato numérico permanente:
+Clic derecho > Configuración de campo de valor > Formato de número.`,
+        exampleTable: {
+          headers: ["Categoría", "Suma de Ingresos", "% del Total General", "Variación vs Año Ant."],
+          rows: [
+            ["Hardware", "$66,600", "46.3%", "+18.5%"],
+            ["Software", "$52,500", "36.5%", "+33.3%"],
+            ["Servicios", "$24,800", "17.2%", "+37.5%"]
+          ]
+        },
+        tip: "Configura siempre el formato de moneda o porcentaje dentro de 'Configuración de campo de valor > Formato de número' para que no se pierda al actualizar."
+      },
+      {
+        num: "03",
+        title: "Campos Calculados y Elementos Calculados",
+        explanation: "Los Campos Calculados crean nuevas métricas agregadas (como Margen Bruto % o Ticket Promedio) mediante fórmulas internas de la Tabla Dinámica, mientras que los Elementos Calculados operan entre ítems de un mismo campo.",
+        syntax: `Crear un Campo Calculado:
+1. Haz clic dentro de la Tabla Dinámica.
+2. Analizar tabla dinámica > Campos, elementos y conjuntos > Campo calculado.
+3. Nombre: Margen_Bruto_Pct
+4. Fórmula: = (Ingresos - Costos) / Ingresos
+5. Pulsa Sumar y Aceptar (aplica formato 0.0%).`,
+        exampleTable: {
+          headers: ["Campo Calculado", "Fórmula Interna", "Por qué Usarlo"],
+          rows: [
+            ["Margen_Bruto_Pct", "=(Ingresos - Costos) / Ingresos", "Calcula margen ponderado correcto en subtotales"],
+            ["Ticket_Promedio", "=Ingresos / Unidades", "Evita promediar promedios fila por fila"],
+            ["Utilidad_Neta", "=Ingresos - Costos", "Genera la métrica sin añadir columnas al origen"]
+          ]
+        },
+        tip: "Calcula siempre ratios y porcentajes mediante un Campo Calculado dentro de la Tabla Dinámica para que los totales generales sean matemáticamente exactos."
+      },
+      {
+        num: "04",
+        title: "Segmentación de Datos (Slicers) y Escalas de Tiempo",
+        explanation: "Los Segmentadores de datos son botones visuales interactivos para filtrar categorías, mientras que las Escalas de tiempo permiten filtrar periodos cronológicos (años, trimestres, meses, días) deslizando una barra.",
+        syntax: `1. Haz clic dentro de la Tabla Dinámica.
+2. Analizar tabla dinámica > Insertar segmentación de datos (ej. Región, Canal).
+3. Analizar tabla dinámica > Insertar escala de tiempo (campo Fecha).
+4. En la pestaña contextual Segmentación > ajusta "Columnas: 3" para crear botones horizontales.`,
+        exampleTable: {
+          headers: ["Control Visual", "Tipo de Campo", "Ventaja en Presentaciones"],
+          rows: [
+            ["Segmentación de datos", "Texto / Categorías (Región, Canal)", "Muestra qué filtros están activos de un vistazo"],
+            ["Escala de tiempo", "Fecha válida", "Permite seleccionar rangos de meses o trimestres"]
+          ]
+        },
+        tip: "Haz clic derecho sobre el segmentador > Configuración de segmentación de datos y marca 'Ocultar los elementos que no contienen datos' para mantener botones limpios."
+      },
+      {
+        num: "05",
+        title: "Conexión de Informes y Actualización Automática",
+        explanation: "Un único panel de segmentadores puede controlar simultáneamente múltiples Tablas Dinámicas mediante Conexiones de informes, sincronizando todo un tablero ejecutivo.",
+        syntax: `1. Nombra cada Tabla Dinámica en Analizar tabla dinámica > Nombre de tabla dinámica.
+2. Haz clic derecho sobre cada segmentador > "Conexiones de informes...".
+3. Marca todas las Tablas Dinámicas del tablero y pulsa Aceptar.
+4. Para refrescar datos nuevos en todo el libro: Datos > Actualizar todo (Ctrl + Alt + F5).`,
+        exampleTable: {
+          headers: ["Segmentador Maestro", "Tablas Dinámicas Conectadas", "Comportamiento"],
+          rows: [
+            ["Slicer Región", "TD_Ventas_Canal, TD_Top_Productos, TD_Tendencia", "Actualiza las 3 tablas en simultáneo"],
+            ["Escala Tiempo Fecha", "TD_Ventas_Canal, TD_Top_Productos, TD_Tendencia", "Sincroniza el periodo en todo el tablero"]
+          ]
+        },
+        tip: "Si creas tus Tablas Dinámicas a partir de una Tabla oficial (Ctrl + T), al pegar nuevas filas abajo basta con pulsar Actualizar todo para incluirlas automáticamente."
+      }
+    ]
+  },
+  {
+    id: 7,
+    title: "Visualización Avanzada e Informes",
+    summary: "Selecciona gráficos ejecutivos, construye gráficos combinados con eje secundario, usa minigráficos, aplica formato condicional y exporta a PDF.",
+    objective: "Diseñar visualizaciones ejecutivas claras, aplicar formato condicional avanzado con fórmulas y configurar informes profesionales listos para exportar a PDF.",
+    fileName: "07_Visualizacion_e_Informes.xlsx",
+    sheets: [
+      {
+        num: "01",
+        title: "Selección Estratégica de Gráficos Corporativos",
+        explanation: "Un buen gráfico ejecutivo responde una pregunta de negocio en segundos. Elegir el tipo de gráfico adecuado según la estructura de los datos y eliminar el ruido visual garantiza lecturas inmediatas.",
+        syntax: `Comparar categorías o sucursales:      --> Gráfico de Columnas o Barras agrupadas
+Evolución temporal (meses/años):       --> Gráfico de Líneas con marcadores
+Puente de variaciones (+/-):           --> Gráfico de Cascada (Waterfall)
+Composición porcentual (<= 4 ítems):   --> Gráfico de Anillos`,
+        exampleTable: {
+          headers: ["Objetivo de Comunicación", "Gráfico Recomendado", "Buena Práctica Visual"],
+          rows: [
+            ["Ranking de sucursales", "Barras horizontales", "Ordenar de mayor a menor y usar etiquetas directas"],
+            ["Tendencia mensual", "Líneas", "Iniciar eje vertical en cero y evitar gráficos 3D"],
+            ["Puente de utilidad neta", "Cascada", "Marcar total final como 'Establecer como total'"]
+          ]
+        },
+        tip: "Elimina líneas de cuadrícula innecesarias y leyendas redundantes cuando agregues etiquetas de datos directamente sobre las barras o puntos."
+      },
+      {
+        num: "02",
+        title: "Gráficos Combinados, Eje Secundario y Minigráficos",
+        explanation: "Cuando representas dos series con escalas diferentes —por ejemplo, Ingresos ($) y Margen (%)—, el Eje Secundario permite visualizar ambas sin aplastar la serie menor. Los Minigráficos (Sparklines) insertan tendencias compactas dentro de una celda.",
+        syntax: `Configuración de Gráfico Combinado:
+1. Selecciona la tabla > Insertar > Gráficos recomendados > Todos los gráficos > Cuadro combinado.
+2. Serie 1 (Ingresos $): Columna agrupada | Eje secundario: [ ] Desmarcado.
+3. Serie 2 (Margen %):   Línea            | Eje secundario: [✓] Marcado.
+
+Minigráficos: Insertar > Minigráficos > Línea > Rango de datos: B5:E5 | Ubicación: F5`,
+        exampleTable: {
+          headers: ["Serie de Datos", "Tipo de Gráfico", "Eje Asignado"],
+          rows: [
+            ["Ingresos Mensuales ($)", "Columna agrupada", "Eje vertical principal (izquierdo)"],
+            ["Margen Neto (%)", "Línea con marcadores", "Eje vertical secundario (derecho)"],
+            ["Tendencia Trimestral", "Minigráfico de línea en celda", "Escala interna automática"]
+          ]
+        },
+        tip: "En la pestaña contextual Minigráfico, marca 'Punto alto' y 'Punto bajo' para resaltar automáticamente los picos y caídas de cada fila."
+      },
+      {
+        num: "03",
+        title: "Formato Condicional Basado en Reglas y Fórmulas",
+        explanation: "El Formato Condicional automatiza alertas visuales mediante barras de datos, iconos de semáforo y reglas basadas en fórmulas capaces de iluminar una fila completa cuando se cumple una condición.",
+        syntax: `Resaltar fila completa cuando el cumplimiento sea menor al 80%:
+1. Selecciona todo el cuerpo de la tabla SIN encabezados (ej. A5:E25).
+2. Inicio > Formato condicional > Nueva regla > "Utilice una fórmula...".
+3. Escribe fijando únicamente la columna con $:
+   =$D5 < 0.80
+4. Formato > Relleno rojo claro > Aceptar.`,
+        exampleTable: {
+          headers: ["Regla Aplicada", "Fórmula / Configuración", "Efecto Visual"],
+          rows: [
+            ["Alerta de fila completa", "=$D5 < 0.80", "Ilumina toda la fila de indicadores bajo meta"],
+            ["Barras de datos", "Relleno degradado verde", "Compara magnitudes dentro de la misma columna"],
+            ["Conjunto de iconos", "Tipo: Número (>=0.90 verde, >=0.80 ámbar)", "Semáforo objetivo calibrado"]
+          ]
+        },
+        tip: "En Conjuntos de iconos, cambia siempre el tipo de 'Porcentual' a 'Número' dentro de Editar regla para fijar umbrales exactos."
+      },
+      {
+        num: "04",
+        title: "Diseño de Dashboards Ejecutivos y KPIs Visuales",
+        explanation: "Un tablero ejecutivo organiza la información de arriba hacia abajo: tarjetas de KPIs clave en la cabecera, visualizaciones principales en el cuerpo central y tablas resumen limpias.",
+        syntax: `Vincular una tarjeta KPI (forma) a una celda de cálculo:
+1. Insertar > Formas > Rectángulo redondeado.
+2. Haz clic en el borde de la forma (sin texto seleccionado).
+3. Haz clic en la Barra de fórmulas, escribe =B3 y pulsa Enter.
+4. Oculta cuadrícula en Vista > Mostrar > desmarca "Líneas de cuadrícula".`,
+        exampleTable: {
+          headers: ["Zona del Dashboard", "Contenido", "Objetivo de Lectura"],
+          rows: [
+            ["Franja Superior", "4 Tarjetas KPI vinculadas (=celda)", "Cifras totales y variaciones al instante"],
+            ["Cuerpo Central", "Gráfico combinado + Ranking barras", "Tendencia temporal y comparación por unidad"],
+            ["Panel Lateral / Superior", "Segmentadores conectados", "Filtrado interactivo en tiempo real"]
+          ]
+        },
+        tip: "Limita tu paleta a 2 o 3 tonos corporativos (verde Excel, gris pizarra y blanco) reservando un color de acento únicamente para alertas."
+      },
+      {
+        num: "05",
+        title: "Configuración de Impresión, Encabezados y Exportación a PDF",
+        explanation: "Configurar correctamente el Diseño de página asegura que al imprimir o exportar un reporte a PDF las columnas quepan en el ancho de página y los encabezados se repitan en tablas extensas.",
+        syntax: `Checklist antes de exportar a PDF (Vista previa: Ctrl + P):
+1. Disposición de página > Orientación: Horizontal | Márgenes: Estrechos.
+2. Ajustar área de impresión > Ancho: 1 página  |  Alto: Automático (o 1 página).
+3. Imprimir títulos > Repetir filas en el extremo superior: selecciona fila de encabezados.
+4. Archivo > Exportar > Crear documento PDF/XPS.`,
+        exampleTable: {
+          headers: ["Parámetro de Página", "Configuración Recomendada", "Problema que Evita"],
+          rows: [
+            ["Ancho de escala", "1 página", "Evita que las últimas columnas salgan en otra hoja"],
+            ["Repetir filas superiores", "$2:$2 (encabezados)", "Mantiene títulos visibles en páginas 2, 3, etc."],
+            ["Área de impresión", "Establecer área de impresión", "Excluye tablas auxiliares al generar el PDF"]
+          ]
+        },
+        tip: "Usa Vista > Ver saltos de página para arrastrar manualmente las líneas azules de corte y controlar exactamente dónde termina cada página."
+      }
+    ]
+  },
+  {
+    id: 8,
+    title: "Automatización, Macros, Seguridad e IA",
+    summary: "Graba macros y asígnalas a botones, explora el Editor de VBA, protege libros y hojas, aplica control de versiones y usa IA en Excel.",
+    objective: "Automatizar secuencias operativas repetitivas con Macros, proteger la integridad de los libros y aprovechar herramientas de Inteligencia Artificial en Excel.",
+    fileName: "08_Automatizacion_Macros_IA.xlsx",
+    sheets: [
+      {
+        num: "01",
+        title: "Grabadora de Macros y Automatización de Tareas Repetitivas",
+        explanation: "Una Macro es una secuencia grabada de acciones (formatos, ordenamientos, ajustes de columna, fórmulas) que Excel convierte en instrucciones reutilizables para ejecutar todo el flujo con un clic.",
+        syntax: `1. Activa la pestaña Programador: Archivo > Opciones > Personalizar cinta > [✓] Programador.
+2. Ve a Programador > Grabar macro.
+3. Nombre: Formatear_Cierre_Mensual (sin espacios ni tildes) > Aceptar.
+4. Ejecuta tus pasos con precisión usando atajos de teclado (Ctrl + Shift + ↓).
+5. Programador > Detener grabación.
+6. Guarda el libro como: Libro de Excel habilitado para macros (*.xlsm).`,
+        exampleTable: {
+          headers: ["Extensión de Archivo", "Soporta Macros", "Uso Recomendado"],
+          rows: [
+            [".xlsx", "No (elimina las macros al guardar)", "Libros estándar sin automatización VBA"],
+            [".xlsm", "Sí (conserva código y botones)", "Libros con macros grabadas o rutinas VBA"]
+          ]
+        },
+        tip: "Planifica tus pasos antes de pulsar 'Grabar macro', ya que la grabadora registra cada clic y desplazamiento innecesario."
+      },
+      {
+        num: "02",
+        title: "Introducción al Editor de VBA y Asignación a Botones",
+        explanation: "El Editor de Visual Basic para Aplicaciones (Alt + F11) permite leer y depurar el código generado por la grabadora, mientras que vincular la macro a una forma estilizada facilita su ejecución a cualquier usuario.",
+        syntax: `Sub Formatear_Cierre_Mensual()
+    ' Aplica formato ejecutivo a encabezados y ajusta columnas
+    Range("A3:E3").Font.Bold = True
+    Range("A3:E3").Interior.Color = RGB(16, 124, 65)
+    Range("A3:E3").Font.Color = vbWhite
+    Columns("A:E").AutoFit
+End Sub
+
+Asignar a botón: Insertar > Formas > Rectángulo redondeado > Clic derecho > Asignar macro...`,
+        exampleTable: {
+          headers: ["Elemento VBA", "Atajo / Ubicación", "Función"],
+          rows: [
+            ["Editor de VBA", "Alt + F11", "Abre el entorno de módulos y código"],
+            ["Módulo estándar", "Carpeta Módulos > Módulo1", "Almacena las subrutinas Sub ... End Sub"],
+            ["Comentarios", "Líneas iniciadas con apóstrofo (')", "Documentan el propósito de cada instrucción"]
+          ]
+        },
+        tip: "Elimina las líneas 'ActiveWindow.SmallScroll' dentro del Editor de VBA para que tus macros grabadas se ejecuten de forma instantánea."
+      },
+      {
+        num: "03",
+        title: "Protección de Celdas, Hojas, Libros y Contraseñas",
+        explanation: "Proteger una hoja impide que otros usuarios borren o modifiquen por accidente las fórmulas de un modelo, dejando habilitadas únicamente las celdas destinadas a captura.",
+        syntax: `1. Selecciona ÚNICAMENTE las celdas donde el usuario puede escribir.
+2. Presiona Ctrl + 1 > pestaña Proteger > desmarca [ ] Bloqueada > Aceptar.
+3. Ve a Revisar > Proteger hoja > marca "Seleccionar celdas desbloqueadas".
+4. Asigna una contraseña y confirma.
+5. Para cifrar el archivo completo: Archivo > Información > Proteger libro > Cifrar con contraseña.`,
+        exampleTable: {
+          headers: ["Nivel de Protección", "Ubicación en Menú", "Qué Protege"],
+          rows: [
+            ["Celda desbloqueada", "Ctrl + 1 > Proteger", "Permite edición del usuario cuando la hoja está protegida"],
+            ["Proteger hoja", "Revisar > Proteger hoja", "Bloquea fórmulas y estructura dentro de la pestaña"],
+            ["Proteger libro", "Revisar > Proteger libro", "Impide eliminar, mover o renombrar pestañas"],
+            ["Cifrado con contraseña", "Archivo > Información", "Exige clave para abrir el archivo completo"]
+          ]
+        },
+        tip: "Todas las celdas de Excel vienen marcadas como 'Bloqueadas' por defecto, pero ese bloqueo solo entra en vigor cuando activas 'Proteger hoja'."
+      },
+      {
+        num: "04",
+        title: "Buenas Prácticas de Auditoría y Control de Versiones",
+        explanation: "Mantener modelos auditables y respaldados evita pérdidas de información y facilita que cualquier miembro del equipo comprenda la lógica de cálculo de un libro corporativo.",
+        syntax: `Convenciones recomendadas en modelos corporativos:
+• Pestaña 00_Control_Cambios: registra fecha, versión (v1.0, v1.1), autor y resumen de ajustes.
+• Código de colores de celda:
+  - Azul / Fondo suave: celdas de captura manual (Inputs).
+  - Negro / Sin relleno: fórmulas dinámicas (Cálculos).
+  - Verde oscuro: enlaces provenientes de otras hojas.
+• Historial de versiones: Archivo > Información > Historial de versiones (OneDrive/SharePoint).`,
+        exampleTable: {
+          headers: ["Práctica de Control", "Estándar Aplicado", "Beneficio Operativo"],
+          rows: [
+            ["Nomenclatura de archivos", "2026-05_Cierre_Comercial_v1.2.xlsx", "Orden cronológico y trazabilidad clara"],
+            ["Separación Inputs vs Fórmulas", "Colores diferenciados y validación", "Evita sobreescribir fórmulas por error"],
+            ["Verificación de cuadre", "Celda Check (=REDONDEAR(Total1-Total2;2)=0)", "Detecta descuadres al instante"]
+          ]
+        },
+        tip: "Incluye siempre una celda de control ('Check = OK') en la parte superior de tus reportes financieros que valide que los totales cruzados coincidan."
+      },
+      {
+        num: "05",
+        title: "Productividad en Excel Asistida por Inteligencia Artificial",
+        explanation: "Las herramientas de Inteligencia Artificial en Excel aceleran la redacción de fórmulas complejas en lenguaje natural, detectan patrones y valores atípicos automáticamente y resumen hallazgos clave sobre tablas estructuradas.",
+        syntax: `Plantilla de Prompt efectivo para solicitar fórmulas complejas:
+
+"Actúa como experto en Microsoft Excel en español (usa punto y coma como separador).
+Tengo una Tabla llamada Tabla_Cartera con las columnas [Region], [Dias_Mora] y [Saldo].
+Escribe una fórmula que devuelva:
+- 'Cobro Prioritario' si [Dias_Mora] > 60 Y [Saldo] > 5000
+- 'Seguimiento' si [Dias_Mora] está entre 15 y 60
+- 'Al Día' en cualquier otro caso."`,
+        exampleTable: {
+          headers: ["Caso de Uso con IA", "Requisito Previo en la Hoja", "Validación Recomendada"],
+          rows: [
+            ["Generar fórmulas anidadas", "Encabezados claros sin espacios ambiguos", "Probar casos límite y revisar signos $"],
+            ["Analizar datos (Inicio > Analizar datos)", "Formato de Tabla oficial (Ctrl + T)", "Confirmar que no haya filas de subtotales"],
+            ["Explicar fórmulas heredadas", "Copiar fórmula exacta en el prompt", "Verificar coincidencia con reglas de negocio"]
+          ]
+        },
+        tip: "Convierte siempre tus datos en una Tabla oficial (Ctrl + T) con encabezados descriptivos antes de ejecutar 'Analizar datos' o asistentes IA."
+      }
+    ]
+  }
+];
+
+/* ==========================================================================
+   GENERADOR DE LIBROS DE PRÁCTICA (.XLSX) CON 5 PESTAÑAS POR MÓDULO
+   ========================================================================== */
+function applyColWidths(ws, widths) {
+  ws['!cols'] = widths.map(w => ({ wch: w }));
+}
+
+function buildModuleWorkbook(modId) {
+  const wb = XLSX.utils.book_new();
+
+  if (modId === 1) {
+    const s1 = XLSX.utils.aoa_to_sheet([
+      ["CODIGO", "PRODUCTO", "CATEGORIA", "FECHA_ALTA", "COSTO_UNIT", "PRECIO_VENTA", "MARGEN", "STOCK"],
+      ["prd-001", "Laptop Empresarial 14\"", "Computo", "2026-01-15", 680.50, 899.99, 0.2439, 42],
+      ["prd-002", "Monitor IPS 27\" 4K", "Perifericos", "2026-01-18", 240.00, 349.50, 0.3133, 65],
+      ["prd-003", "Teclado Mecanico Inalambrico", "Accesorios", "2026-02-02", 45.25, 79.90, 0.4337, 130],
+      ["prd-004", "Docking Station USB-C", "Conectividad", "2026-02-10", 85.00, 139.00, 0.3885, 54],
+      ["prd-005", "Silla Ergonomica Ejecutiva", "Mobiliario", "2026-02-19", 190.00, 295.00, 0.3559, 28]
+    ]);
+    applyColWidths(s1, [12, 30, 16, 14, 14, 15, 12, 10]);
+
+    const s2 = XLSX.utils.aoa_to_sheet([
+      ["ID_EMP", "COLABORADOR", "AREA", "SEDE", "SALARIO_BASE", "BONO_%", "FECHA_INGRESO"],
+      ["EMP-01", "Carlos Mendoza", "Finanzas", "Norte", 2450, 0.12, "2023-03-10"],
+      ["EMP-02", "Ana Torres", "Operaciones", "Centro", 2180, 0.10, "2024-06-15"],
+      ["EMP-03", "Luis Fernandez", "Comercial", "Sur", 2600, 0.15, "2022-11-01"],
+      ["EMP-04", "Maria Gomez", "Talento Humano", "Norte", 1950, 0.08, "2025-01-20"]
+    ]);
+    applyColWidths(s2, [12, 22, 18, 12, 15, 12, 16]);
+
+    const s3 = XLSX.utils.aoa_to_sheet([
+      ["REGISTRO_CRUDO", "NOMBRE_COMPLETO", "CORREO", "DEPARTAMENTO", "REGION"],
+      ["carlos.mendoza@empresa.com | Finanzas | Norte", "", "", "", ""],
+      ["ana.torres@empresa.com | Operaciones | Centro", "", "", "", ""],
+      ["luis.fernandez@empresa.com | Comercial | Sur", "", "", "", ""],
+      ["maria.gomez@empresa.com | Talento Humano | Norte", "", "", "", ""],
+      ["jorge.ramirez@empresa.com | Logistica | Centro", "", "", "", ""]
+    ]);
+    applyColWidths(s3, [46, 22, 28, 18, 14]);
+
+    const s4 = XLSX.utils.aoa_to_sheet([
+      ["CONCEPTO_OPERATIVO", "ENERO", "FEBRERO", "MARZO", "TOTAL_TRIMESTRE"],
+      ["Licencias de Software", 1250, 1250, 1380, ""],
+      ["Servicios en la Nube", 840, 910, 965, ""],
+      ["Equipamiento y Soporte", 2100, 1450, 1890, ""],
+      ["Capacitacion Interna", 600, 750, 900, ""],
+      ["TOTAL GENERAL", "", "", "", ""]
+    ]);
+    applyColWidths(s4, [26, 14, 14, 14, 18]);
+
+    const s5 = XLSX.utils.aoa_to_sheet([
+      ["COTIZACION EJECUTIVA #2026-014", "", "", ""],
+      ["CLIENTE:", "Corporacion Industrial del Norte", "FECHA:", "2026-05-18"],
+      ["ITEM", "DESCRIPCION", "CANTIDAD", "PRECIO_UNITARIO"],
+      [1, "Implementacion Tableros Operativos", 3, 450],
+      [2, "Licenciamiento Corporativo Anual", 15, 85],
+      [3, "Soporte Tecnico Especializado", 1, 600]
+    ]);
+    applyColWidths(s5, [12, 36, 14, 18]);
+
+    XLSX.utils.book_append_sheet(wb, s1, "01_Interfaz_y_Cinta");
+    XLSX.utils.book_append_sheet(wb, s2, "02_Celdas_y_Rangos");
+    XLSX.utils.book_append_sheet(wb, s3, "03_Series_RellenoRapido");
+    XLSX.utils.book_append_sheet(wb, s4, "04_Atajos_Teclado");
+    XLSX.utils.book_append_sheet(wb, s5, "05_Formatos_Ejecutivos");
+  } else if (modId === 2) {
+    const s1 = XLSX.utils.aoa_to_sheet([
+      ["ID_VENTA", "FECHA", "SUCURSAL", "CATEGORIA", "UNIDADES", "PRECIO_UNIT", "TOTAL_VENTA"],
+      ["V-101", "2026-01-10", "Norte", "Software", 5, 240, ""],
+      ["V-102", "2026-01-12", "Centro", "Hardware", 3, 850, ""],
+      ["V-103", "2026-01-15", "Sur", "Servicios", 8, 150, ""],
+      ["V-104", "2026-01-18", "Norte", "Hardware", 2, 920, ""],
+      ["V-105", "2026-01-22", "Centro", "Software", 10, 240, ""]
+    ]);
+    applyColWidths(s1, [12, 14, 14, 15, 12, 14, 15]);
+
+    const s2 = XLSX.utils.aoa_to_sheet([
+      ["SUCURSAL", "CATEGORIA", "EJECUTIVO", "ESTADO", "MONTO_USD"],
+      ["Sur", "Hardware", "Luis F.", "Pagado", 4200],
+      ["Norte", "Software", "Carlos M.", "Pendiente", 6800],
+      ["Centro", "Servicios", "Ana T.", "Pagado", 3100],
+      ["Norte", "Hardware", "Maria G.", "Pagado", 9500],
+      ["Sur", "Software", "Luis F.", "Pendiente", 2900]
+    ]);
+    applyColWidths(s2, [14, 15, 16, 14, 14]);
+
+    const s3 = XLSX.utils.aoa_to_sheet([
+      ["FECHA_REGISTRO", "SUCURSAL", "CATEGORIA", "MONTO_USD", "", "CAT_SUCURSALES", "CAT_CATEGORIAS"],
+      ["", "", "", "", "", "Norte", "Software"],
+      ["", "", "", "", "", "Centro", "Hardware"],
+      ["", "", "", "", "", "Sur", "Servicios"],
+      ["", "", "", "", "", "Oriente", "Consultoria"]
+    ]);
+    applyColWidths(s3, [16, 14, 15, 14, 5, 18, 18]);
+
+    const s4 = XLSX.utils.aoa_to_sheet([
+      ["REGISTRO_IMPORTADO", "CODIGO", "SUCURSAL", "CATEGORIA", "IMPORTE"],
+      ["00101|Norte|Software|2400", "", "", "", ""],
+      ["00102|Centro|Hardware|5100", "", "", "", ""],
+      ["00101|Norte|Software|2400", "", "", "", ""],
+      ["00103|Sur|Servicios|1850", "", "", "", ""]
+    ]);
+    applyColWidths(s4, [28, 12, 14, 15, 14]);
+
+    const s5 = XLSX.utils.aoa_to_sheet([
+      ["CATEGORIA", "SUCURSAL_NORTE", "SUCURSAL_CENTRO", "SUCURSAL_SUR", "CONSOLIDADO_TOTAL"],
+      ["Software", 14500, 12800, 9400, ""],
+      ["Hardware", 22400, 19600, 15200, ""],
+      ["Servicios", 8900, 11200, 7600, ""],
+      ["Consultoria", 6400, 8500, 5100, ""]
+    ]);
+    applyColWidths(s5, [16, 18, 18, 18, 20]);
+
+    XLSX.utils.book_append_sheet(wb, s1, "01_Tablas_Oficiales");
+    XLSX.utils.book_append_sheet(wb, s2, "02_Orden_y_Filtros");
+    XLSX.utils.book_append_sheet(wb, s3, "03_Validacion_Listas");
+    XLSX.utils.book_append_sheet(wb, s4, "04_Duplicados_Limpieza");
+    XLSX.utils.book_append_sheet(wb, s5, "05_Consolidacion_Hojas");
+  } else if (modId === 3) {
+    const s1 = XLSX.utils.aoa_to_sheet([
+      ["CONCEPTO", "MONTO_ANTERIOR", "MONTO_ACTUAL", "VARIACION_%", "IVA_15%"],
+      ["Ventas Directas", 42000, 48300, "", ""],
+      ["Ventas Canal", 31500, 34650, "", ""],
+      ["Servicios Soporte", 18000, 21600, "", ""]
+    ]);
+    applyColWidths(s1, [22, 18, 16, 15, 14]);
+
+    const s2 = XLSX.utils.aoa_to_sheet([
+      ["MATRIZ DE PRECIOS CON DESCUENTO", "", 0.05, 0.10, 0.15, 0.20, 0.25],
+      ["PRODUCTO", "PRECIO_BASE", "Desc 5%", "Desc 10%", "Desc 15%", "Desc 20%", "Desc 25%"],
+      ["Plan Basico", 120, "", "", "", "", ""],
+      ["Plan Profesional", 250, "", "", "", "", ""],
+      ["Plan Corporativo", 480, "", "", "", "", ""],
+      ["Suite Analitica", 640, "", "", "", "", ""]
+    ]);
+    applyColWidths(s2, [22, 15, 12, 12, 12, 12, 12]);
+
+    const s3 = XLSX.utils.aoa_to_sheet([
+      ["INDICADOR AGREGACION", "RESULTADO", "", "FACTURA", "CLIENTE", "IMPORTE_USD"],
+      ["Suma Total (SUMA)", "", "", "FAC-01", "Grupo Alfa", 3450],
+      ["Promedio (PROMEDIO)", "", "", "FAC-02", "Beta S.A.", 2180],
+      ["Con Monto (CONTAR)", "", "", "FAC-03", "Gamma Ltda.", ""],
+      ["Clientes (CONTARA)", "", "", "FAC-04", "Delta Corp.", 4920]
+    ]);
+    applyColWidths(s3, [24, 14, 5, 12, 18, 15]);
+
+    const s4 = XLSX.utils.aoa_to_sheet([
+      ["RANKING ESTADISTICO", "RESULTADO", "", "EJECUTIVO", "VENTA_MENSUAL"],
+      ["Valor Maximo (MAX)", "", "", "Carlos Mendoza", 48500],
+      ["2da Mejor Venta (K.ESIMO.MAYOR)", "", "", "Ana Torres", 42100],
+      ["3ra Mejor Venta (K.ESIMO.MAYOR)", "", "", "Luis Fernandez", 39800],
+      ["Valor Minimo (MIN)", "", "", "Maria Gomez", 18400]
+    ]);
+    applyColWidths(s4, [30, 14, 5, 20, 16]);
+
+    const s5 = XLSX.utils.aoa_to_sheet([
+      ["VALOR_ORIGINAL", "REDONDEAR_2", "REDONDEAR_0", "ENTERO", "TRUNCAR_1"],
+      [124.684, "", "", "", ""],
+      [89.459, "", "", "", ""],
+      [310.992, "", "", "", ""],
+      [-14.75, "", "", "", ""]
+    ]);
+    applyColWidths(s5, [18, 15, 15, 14, 14]);
+
+    XLSX.utils.book_append_sheet(wb, s1, "01_Precedencia_Auditoria");
+    XLSX.utils.book_append_sheet(wb, s2, "02_Referencias_Mixtas");
+    XLSX.utils.book_append_sheet(wb, s3, "03_Agregacion_Conteo");
+    XLSX.utils.book_append_sheet(wb, s4, "04_Extremos_Posicion");
+    XLSX.utils.book_append_sheet(wb, s5, "05_Redondeo_Precision");
+  } else if (modId === 4) {
+    const s1 = XLSX.utils.aoa_to_sheet([
+      ["CLIENTE", "FACTURACION", "META_MINIMA", "ESTADO_SI", "NIVEL_SICONJUNTO"],
+      ["Grupo Alfa", 118000, 50000, "", ""],
+      ["Comercial Beta", 68500, 50000, "", ""],
+      ["Servicios Gamma", 34000, 50000, "", ""],
+      ["Corporacion Delta", 18500, 50000, "", ""]
+    ]);
+    applyColWidths(s1, [22, 15, 15, 18, 20]);
+
+    const s2 = XLSX.utils.aoa_to_sheet([
+      ["EJECUTIVO", "VENTAS", "COBRANZA_%", "DIAS_MORA", "BONO_Y", "ALERTA_O", "RATIO_SI_ERROR"],
+      ["Carlos Mendoza", 62400, 0.98, 4, "", "", ""],
+      ["Ana Torres", 48500, 0.96, 12, "", "", ""],
+      ["Luis Fernandez", 74100, 0.88, 38, "", "", ""],
+      ["Prospecto Nuevo", 0, 0, 0, "", "", ""]
+    ]);
+    applyColWidths(s2, [20, 14, 14, 14, 15, 18, 18]);
+
+    const s3 = XLSX.utils.aoa_to_sheet([
+      ["REGION", "ESTATUS", "MONTO_USD", "", "RESUMEN_REGION", "SUMA_PAGADO", "CONTEO_PAGADO"],
+      ["Norte", "Pagado", 14500, "", "Norte", "", ""],
+      ["Centro", "Pendiente", 8200, "", "Centro", "", ""],
+      ["Norte", "Pagado", 19200, "", "Sur", "", ""],
+      ["Sur", "Pagado", 11400, "", "", "", ""],
+      ["Centro", "Pagado", 16800, "", "", "", ""]
+    ]);
+    applyColWidths(s3, [14, 14, 14, 5, 18, 16, 16]);
+
+    const s4 = XLSX.utils.aoa_to_sheet([
+      ["CODIGO_RAW", "CLIENTE_SUCIO", "NOMBRE_LIMPIO", "PREFIJO", "ANIO", "ETIQUETA_UNIRCADENAS"],
+      ["FAC-2026-001", "   carlos   mendoza  ", "", "", "", ""],
+      ["NC-2026-045", "ANA   TORRES   LOPEZ ", "", "", "", ""],
+      ["FAC-2025-112", "  luis fernandez ", "", "", "", ""],
+      ["ORD-2026-089", "  MARIA   GOMEZ  ", "", "", "", ""]
+    ]);
+    applyColWidths(s4, [16, 26, 22, 12, 12, 26]);
+
+    const s5 = XLSX.utils.aoa_to_sheet([
+      ["COLABORADOR", "FECHA_INGRESO", "FECHA_CIERRE_SOL", "ANTIGUEDAD_ANIOS", "DIAS_HABILES", "FIN_DE_MES"],
+      ["Carlos Mendoza", "2021-04-12", "2026-05-19", "", "", ""],
+      ["Ana Torres", "2023-08-01", "2026-05-25", "", "", ""],
+      ["Luis Fernandez", "2019-11-15", "2026-06-02", "", "", ""]
+    ]);
+    applyColWidths(s5, [20, 16, 18, 18, 16, 16]);
+
+    XLSX.utils.book_append_sheet(wb, s1, "01_SI_SICONJUNTO");
+    XLSX.utils.book_append_sheet(wb, s2, "02_Operadores_Y_O_Error");
+    XLSX.utils.book_append_sheet(wb, s3, "03_Agregacion_Condicional");
+    XLSX.utils.book_append_sheet(wb, s4, "04_Manipulacion_Texto");
+    XLSX.utils.book_append_sheet(wb, s5, "05_Fechas_y_Tiempos");
+  } else if (modId === 5) {
+    const s1 = XLSX.utils.aoa_to_sheet([
+      ["ID_PEDIDO", "SKU", "CANTIDAD", "DESCRIPCION_BUSCARV", "PRECIO_UNIT", "", "CAT_SKU", "CAT_DESCRIPCION", "CAT_PRECIO"],
+      ["PED-01", "SKU-A1", 4, "", "", "", "SKU-A1", "Monitor Ejecutivo 27\"", 340],
+      ["PED-02", "SKU-B2", 2, "", "", "", "SKU-B2", "Laptop Corporativa i7", 1150],
+      ["PED-03", "SKU-C3", 10, "", "", "", "SKU-C3", "Teclado Inalambrico", 75],
+      ["PED-04", "SKU-Z9", 3, "", "", "", "SKU-D4", "Docking Station USB-C", 145]
+    ]);
+    applyColWidths(s1, [12, 12, 12, 24, 14, 5, 12, 24, 14]);
+
+    const s2 = XLSX.utils.aoa_to_sheet([
+      ["ID_CLIENTE", "CLIENTE_BUSCARX", "ULTIMO_MONTO_INVERSO", "", "RAZON_SOCIAL", "ID_CLIENTE_CAT", "MONTO_HIST"],
+      ["CLI-102", "", "", "", "Inversiones Norte S.A.", "CLI-101", 4500],
+      ["CLI-101", "", "", "", "Comercial Centro Ltda.", "CLI-102", 6200],
+      ["CLI-999", "", "", "", "Logistica Sur Global", "CLI-103", 8100],
+      ["CLI-102", "", "", "", "Comercial Centro Ltda.", "CLI-102", 7950]
+    ]);
+    applyColWidths(s2, [14, 24, 22, 5, 24, 16, 14]);
+
+    const s3 = XLSX.utils.aoa_to_sheet([
+      ["ID_EMPLEADO", "NOMBRE_INDICE_COINCIDIR", "CARGO", "", "NOMBRE_COLAB", "CARGO_COLAB", "ID_EMP_CAT"],
+      ["EMP-03", "", "", "", "Carlos Mendoza", "Analista Senior", "EMP-01"],
+      ["EMP-01", "", "", "", "Ana Torres", "Coordinadora", "EMP-02"],
+      ["EMP-02", "", "", "", "Luis Fernandez", "Jefe Comercial", "EMP-03"]
+    ]);
+    applyColWidths(s3, [14, 26, 18, 5, 20, 18, 14]);
+
+    const s4 = XLSX.utils.aoa_to_sheet([
+      ["TIPO_CARGA", "ZONA", "TARIFA_DOBLE_ENTRADA", "", "TARIFARIO", "Norte", "Centro", "Sur"],
+      ["Liviano", "Centro", "", "", "Liviano", 15, 18, 22],
+      ["Estandar", "Sur", "", "", "Estandar", 25, 30, 35],
+      ["Pesado", "Norte", "", "", "Pesado", 40, 48, 55]
+    ]);
+    applyColWidths(s4, [16, 14, 22, 5, 16, 12, 12, 12]);
+
+    const s5 = XLSX.utils.aoa_to_sheet([
+      ["HOJA_CONSULTA:", "Norte", "", "PERIODO", "Norte", "Centro", "Sur"],
+      ["SUMA_INDIRECTO:", "", "", "Mes 1", 14500, 12800, 9400],
+      ["PROMEDIO_MOVIL_3M:", "", "", "Mes 2", 16200, 13400, 10100],
+      ["", "", "", "Mes 3", 18900, 15100, 11800],
+      ["", "", "", "Mes 4", 20400, 16900, 12500]
+    ]);
+    applyColWidths(s5, [20, 16, 5, 14, 14, 14, 14]);
+
+    XLSX.utils.book_append_sheet(wb, s1, "01_BUSCARV_Catalogos");
+    XLSX.utils.book_append_sheet(wb, s2, "02_BUSCARX_Bidireccional");
+    XLSX.utils.book_append_sheet(wb, s3, "03_INDICE_COINCIDIR");
+    XLSX.utils.book_append_sheet(wb, s4, "04_Doble_Entrada_Matriz");
+    XLSX.utils.book_append_sheet(wb, s5, "05_INDIRECTO_DESREF");
+  } else if (modId === 6) {
+    const s1 = XLSX.utils.aoa_to_sheet([
+      ["ID_VENTA", "FECHA", "REGION", "CANAL", "CATEGORIA", "EJECUTIVO", "UNIDADES", "INGRESOS", "COSTOS"],
+      ["V-001", "2025-01-15", "Norte", "Corporativo", "Software", "Carlos M.", 5, 12500, 4500],
+      ["V-002", "2025-02-20", "Centro", "Distribuidor", "Hardware", "Ana T.", 10, 18000, 12600],
+      ["V-003", "2025-05-12", "Sur", "Directo", "Servicios", "Luis F.", 8, 9600, 3800],
+      ["V-004", "2025-08-19", "Norte", "Corporativo", "Hardware", "Maria G.", 12, 21600, 15100],
+      ["V-005", "2026-01-18", "Norte", "Corporativo", "Software", "Carlos M.", 7, 17500, 6100],
+      ["V-006", "2026-02-25", "Centro", "Directo", "Servicios", "Ana T.", 11, 13200, 5200],
+      ["V-007", "2026-03-14", "Sur", "Distribuidor", "Hardware", "Luis F.", 15, 27000, 18900],
+      ["V-008", "2026-04-09", "Norte", "Directo", "Software", "Maria G.", 9, 22500, 7800]
+    ]);
+    applyColWidths(s1, [12, 14, 12, 15, 14, 15, 12, 14, 14]);
+
+    const s2 = XLSX.utils.aoa_to_sheet([["AREA DE PRACTICA: CAMPOS DE VALOR, % DEL TOTAL GENERAL Y AGRUPACION DE FECHAS"]]);
+    applyColWidths(s2, [76]);
+
+    const s3 = XLSX.utils.aoa_to_sheet([["AREA DE PRACTICA: CAMPOS CALCULADOS (MARGEN BRUTO % Y TICKET PROMEDIO)"]]);
+    applyColWidths(s3, [76]);
+
+    const s4 = XLSX.utils.aoa_to_sheet([["AREA DE PRACTICA: SEGMENTADORES DE DATOS (SLICERS) Y ESCALA DE TIEMPO"]]);
+    applyColWidths(s4, [76]);
+
+    const s5 = XLSX.utils.aoa_to_sheet([["AREA DE PRACTICA: CONEXION DE INFORMES ENTRE MULTIPLES TABLAS DINAMICAS"]]);
+    applyColWidths(s5, [76]);
+
+    XLSX.utils.book_append_sheet(wb, s1, "01_Base_Tablas_Dinamicas");
+    XLSX.utils.book_append_sheet(wb, s2, "02_Valores_Porcentajes");
+    XLSX.utils.book_append_sheet(wb, s3, "03_Campos_Calculados");
+    XLSX.utils.book_append_sheet(wb, s4, "04_Slicers_EscalaTiempo");
+    XLSX.utils.book_append_sheet(wb, s5, "05_Conexion_Informes");
+  } else if (modId === 7) {
+    const s1 = XLSX.utils.aoa_to_sheet([
+      ["CONCEPTO_PUENTE", "IMPORTE_USD", "", "SUCURSAL", "VENTAS_Q1", "VENTAS_Q2"],
+      ["Ingresos Base", 120000, "", "Norte", 48000, 54000],
+      ["Nuevos Contratos", 35000, "", "Centro", 39000, 42500],
+      ["Descuentos", -12000, "", "Sur", 28000, 31000],
+      ["Costos Operativos", -48000, "", "Oriente", 21000, 24800],
+      ["Resultado Neto", 95000, "", "", "", ""]
+    ]);
+    applyColWidths(s1, [22, 15, 5, 14, 14, 14]);
+
+    const s2 = XLSX.utils.aoa_to_sheet([
+      ["MES", "INGRESOS_USD", "MARGEN_NETO_%", "", "LINEA", "ENE", "FEB", "MAR", "ABR", "MINIGRAFICO"],
+      ["Enero", 84000, 0.22, "", "Software", 24000, 26500, 29000, 32500, ""],
+      ["Febrero", 91000, 0.24, "", "Hardware", 38000, 35000, 41000, 44000, ""],
+      ["Marzo", 105000, 0.27, "", "Servicios", 22000, 29500, 35000, 36500, ""],
+      ["Abril", 113000, 0.29, "", "", "", "", "", "", ""]
+    ]);
+    applyColWidths(s2, [14, 16, 16, 5, 14, 12, 12, 12, 12, 16]);
+
+    const s3 = XLSX.utils.aoa_to_sheet([
+      ["INDICADOR_OPERATIVO", "RESPONSABLE", "FECHA_LIMITE", "CUMPLIMIENTO_%", "ESTATUS"],
+      ["Entregas a Tiempo", "Carlos M.", "2026-03-10", 0.96, "Al Dia"],
+      ["Rotacion Inventario", "Ana T.", "2026-02-15", 0.72, "Critico"],
+      ["Satisfaccion Cliente", "Luis F.", "2026-04-20", 0.91, "Al Dia"],
+      ["Control Merma", "Maria G.", "2026-02-05", 0.68, "Critico"]
+    ]);
+    applyColWidths(s3, [24, 16, 16, 16, 14]);
+
+    const s4 = XLSX.utils.aoa_to_sheet([
+      ["TARJETAS KPI PARA VINCULAR A FORMAS EJECUTIVAS", "", "", ""],
+      ["INGRESOS TOTALES", "MARGEN PROMEDIO", "CUMPLIMIENTO META", "VARIACION ANUAL"],
+      [393000, 0.255, 1.04, 0.142]
+    ]);
+    applyColWidths(s4, [20, 20, 20, 20]);
+
+    const s5 = XLSX.utils.aoa_to_sheet([
+      ["REPORTE SEMESTRAL PARA CONFIGURAR IMPRESION Y EXPORTAR A PDF"],
+      ["REGION", "ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "TOTAL_SEMESTRE"],
+      ["Norte", 18500, 19200, 21000, 22400, 23100, 24800, 129000],
+      ["Centro", 15400, 16100, 17300, 18000, 18900, 19500, 105200],
+      ["Sur", 12100, 12800, 13400, 14100, 14900, 15600, 82900]
+    ]);
+    applyColWidths(s5, [14, 12, 12, 12, 12, 12, 12, 18]);
+
+    XLSX.utils.book_append_sheet(wb, s1, "01_Graficos_Corporativos");
+    XLSX.utils.book_append_sheet(wb, s2, "02_Combinados_Minigraficos");
+    XLSX.utils.book_append_sheet(wb, s3, "03_Formato_Condicional");
+    XLSX.utils.book_append_sheet(wb, s4, "04_Dashboards_KPIs");
+    XLSX.utils.book_append_sheet(wb, s5, "05_Impresion_Export_PDF");
+  } else {
+    const s1 = XLSX.utils.aoa_to_sheet([
+      ["REPORTE CRUDO PARA GRABADORA DE MACROS", "", "", ""],
+      ["codigo", "cliente", "fecha", "monto_usd"],
+      ["fac-01", "empresa alfa", "2026-05-01", 5400],
+      ["fac-02", "comercial beta", "2026-05-02", 8900],
+      ["fac-03", "grupo gamma", "2026-05-03", 3200],
+      ["fac-04", "industrias delta", "2026-05-04", 11500]
+    ]);
+    applyColWidths(s1, [14, 24, 14, 16]);
+
+    const s2 = XLSX.utils.aoa_to_sheet([
+      ["PANEL DE BOTONES Y EDITOR VBA (Alt + F11)"],
+      ["Inserta una forma redondeada, asigna la macro grabada y guarda el libro como .xlsm."]
+    ]);
+    applyColWidths(s2, [76]);
+
+    const s3 = XLSX.utils.aoa_to_sheet([
+      ["PLANTILLA DE PRESUPUESTO PROTEGIDA", "", ""],
+      ["CONCEPTO", "MONTO_CAPTURA_USUARIO", "IMPUESTO_FORMULA_BLOQUEADA"],
+      ["Equipos", 12000, "=B3*0.15"],
+      ["Software", 8500, "=B4*0.15"],
+      ["Servicios", 6400, "=B5*0.15"]
+    ]);
+    applyColWidths(s3, [20, 24, 28]);
+
+    const s4 = XLSX.utils.aoa_to_sheet([
+      ["VERSION", "FECHA", "AUTOR", "DESCRIPCION_DEL_CAMBIO", "CHECK_AUDITORIA"],
+      ["v1.0", "2026-05-01", "Equipo Finanzas", "Estructura inicial del modelo", "OK"],
+      ["v1.1", "2026-05-12", "Equipo Finanzas", "Validacion de listas y celdas de control", "OK"]
+    ]);
+    applyColWidths(s4, [12, 14, 20, 40, 18]);
+
+    const s5 = XLSX.utils.aoa_to_sheet([
+      ["ID_CLIENTE", "REGION", "DIAS_MORA", "SALDO_USD", "CLASIFICACION_IA"],
+      ["CLI-01", "Norte", 72, 8400, ""],
+      ["CLI-02", "Centro", 28, 3200, ""],
+      ["CLI-03", "Sur", 5, 1900, ""],
+      ["CLI-04", "Norte", 65, 12500, ""]
+    ]);
+    applyColWidths(s5, [14, 14, 14, 14, 22]);
+
+    XLSX.utils.book_append_sheet(wb, s1, "01_Grabadora_Macros");
+    XLSX.utils.book_append_sheet(wb, s2, "02_Editor_VBA_Botones");
+    XLSX.utils.book_append_sheet(wb, s3, "03_Seguridad_Proteccion");
+    XLSX.utils.book_append_sheet(wb, s4, "04_Auditoria_Versiones");
+    XLSX.utils.book_append_sheet(wb, s5, "05_Productividad_IA");
+  }
+
+  return wb;
+}
+
+function downloadWorkbook(modId) {
+  const mod = MODULES_DATA.find(m => m.id === Number(modId));
+  if (!mod) return;
+  try {
+    if (typeof XLSX === 'undefined') {
+      showToast('Descargando ' + mod.fileName + '...');
+      return;
+    }
+    const wb = buildModuleWorkbook(mod.id);
+    XLSX.writeFile(wb, mod.fileName);
+    showToast('Descargado: ' + mod.fileName);
+  } catch (error) {
+    console.error('Error al generar el libro Excel:', error);
+    showToast('No se pudo generar el archivo en este momento.');
+  }
+}
+
+/* ==========================================================================
+   NAVEGACIÓN, CONTROL SEMANAL Y RENDERIZADO DE VISTAS
+   ========================================================================== */
+let toastTimeout = null;
+function showToast(msg) {
+  const toastEl = document.getElementById('toast');
+  const textEl = document.getElementById('toast-text');
+  if (!toastEl || !textEl) return;
+  textEl.textContent = msg;
+  toastEl.classList.remove('translate-y-24', 'opacity-0', 'pointer-events-none');
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => {
+    toastEl.classList.add('translate-y-24', 'opacity-0', 'pointer-events-none');
+  }, 3400);
+}
+
+function escapeHtml(text) {
+  return String(text)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function scrollToSheet(sheetId) {
+  const el = document.getElementById(sheetId);
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth' });
+  }
+}
+
+function handleNavClick(event, target) {
+  if (event) event.preventDefault();
+  if (target === 'inicio') {
+    if (window.location.hash !== '#inicio') {
+      window.location.hash = 'inicio';
+    } else {
+      renderRoute();
+    }
+    return;
+  }
+  const modNum = Number(target);
+  if (modNum > limiteActivo) return;
+  const nextHash = 'm' + modNum;
+  if (window.location.hash !== '#' + nextHash) {
+    window.location.hash = nextHash;
+  } else {
+    renderRoute();
+  }
+}
+
+function renderTopNavbar(activeRoute) {
+  const nav = document.getElementById('top-nav');
+  if (!nav) return;
+
+  const isInicio = activeRoute === 'inicio';
+  let html = `
+    <a href="#inicio" onclick="handleNavClick(event, 'inicio')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors ${
+      isInicio
+        ? 'bg-excel text-white shadow-xs'
+        : 'text-slate-600 hover:bg-slate-100 hover:text-excel'
+    }">
+      Inicio
+    </a>
+  `;
+
+  for (let i = 1; i <= 8; i++) {
+    const enabled = i <= limiteActivo;
+    const isActive = activeRoute === 'm' + i;
+    if (enabled) {
+      html += `
+        <a href="#m${i}" onclick="handleNavClick(event, ${i})" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors ${
+          isActive
+            ? 'bg-excel text-white shadow-xs'
+            : 'text-slate-600 hover:bg-slate-100 hover:text-excel'
+        }">
+          M${i}
+        </a>
+      `;
+    } else {
+      html += `
+        <span title="Próximamente" aria-disabled="true" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-400 opacity-45 cursor-not-allowed select-none">
+          M${i}
+        </span>
+      `;
+    }
+  }
+
+  nav.innerHTML = html;
+}
+
+function renderHomeView() {
+  const app = document.getElementById('app-content');
+  app.innerHTML = `
+    <!-- HERO CORPORATIVO DE INICIO -->
+    <section class="hero-excel text-white py-12 sm:py-16 px-4 sm:px-6 mb-10">
+      <div class="max-w-6xl mx-auto relative z-10">
+        <h1 class="text-3xl sm:text-4xl lg:text-[2.65rem] font-extrabold tracking-tight leading-tight max-w-3xl mb-4">
+          Curso Excel Integral
+        </h1>
+        <p class="text-base sm:text-lg text-white/95 max-w-2xl leading-relaxed mb-7">
+          Domina de forma práctica la productividad diaria, estructuración de bases de datos, análisis con fórmulas, tablas dinámicas y reportes ejecutivos en Microsoft Excel.
+        </p>
+        <div>
+          <a href="#m1" onclick="handleNavClick(event, 1)" class="inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-excel font-bold text-sm sm:text-base px-6 py-3.5 rounded-xl shadow-md hover:shadow-lg transition-all">
+            <span>Módulo 1</span>
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- CUADRÍCULA DE 8 MÓDULOS (HABILITADOS Y PRÓXIMAMENTE) -->
+    <section class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+        ${MODULES_DATA.map(m => {
+          const isUnlocked = m.id <= limiteActivo;
+          if (isUnlocked) {
+            return `
+              <article onclick="handleNavClick(event, ${m.id})" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){handleNavClick(event, ${m.id});}" class="group bg-white border border-slate-200 hover:border-excel rounded-2xl p-6 shadow-xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between gap-2 mb-3.5">
+                    <span class="inline-block text-xs font-bold uppercase tracking-wider text-excel bg-excel-tint border border-excel-border px-3 py-1 rounded-full">
+                      Módulo ${m.id}
+                    </span>
+                  </div>
+                  <h2 class="text-lg font-bold text-slate-900 group-hover:text-excel transition-colors leading-snug mb-2.5">
+                    ${escapeHtml(m.title)}
+                  </h2>
+                  <p class="text-sm text-slate-600 leading-relaxed">
+                    ${escapeHtml(m.summary)}
+                  </p>
+                </div>
+              </article>
+            `;
+          } else {
+            return `
+              <article aria-disabled="true" class="bg-slate-50/80 border border-slate-200/90 rounded-2xl p-6 opacity-65 cursor-default select-none flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between gap-2 mb-3.5">
+                    <span class="inline-block text-xs font-bold uppercase tracking-wider text-slate-500 bg-slate-200/70 px-3 py-1 rounded-full">
+                      Módulo ${m.id}
+                    </span>
+                    <span class="inline-block text-[11px] font-semibold uppercase tracking-wide text-slate-500 bg-white border border-slate-200 px-2.5 py-0.5 rounded-full">
+                      Próximamente
+                    </span>
+                  </div>
+                  <h2 class="text-lg font-bold text-slate-700 leading-snug mb-2.5">
+                    ${escapeHtml(m.title)}
+                  </h2>
+                  <p class="text-sm text-slate-500 leading-relaxed">
+                    ${escapeHtml(m.summary)}
+                  </p>
+                </div>
+              </article>
+            `;
+          }
+        }).join('')}
+      </div>
+    </section>
+  `;
+}
+
+function renderModuleView(modId) {
+  const mod = MODULES_DATA.find(m => m.id === Number(modId));
+  if (!mod || mod.id > limiteActivo) {
+    window.location.hash = 'inicio';
+    return;
+  }
+
+  const hasPrev = mod.id > 1;
+  const hasNext = mod.id + 1 <= limiteActivo;
+
+  const app = document.getElementById('app-content');
+  app.innerHTML = `
+    <!-- BANNER SUPERIOR VERDE DEL MÓDULO (SIN BOTÓN DE DESCARGA) -->
+    <section class="hero-excel text-white py-10 sm:py-12 px-4 sm:px-6 mb-7">
+      <div class="max-w-5xl mx-auto relative z-10">
+        <div class="inline-block bg-white/15 border border-white/25 px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-3.5">
+          MÓDULO ${mod.id} DE 8
+        </div>
+        <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight leading-tight mb-3">
+          ${escapeHtml(mod.title)}
+        </h1>
+        <p class="text-sm sm:text-base text-white/90 max-w-3xl leading-relaxed">
+          ${escapeHtml(mod.objective)}
+        </p>
+      </div>
+    </section>
+
+    <div class="max-w-5xl mx-auto px-4 sm:px-6">
+      <!-- BARRA ÍNDICE: HOJAS DEL MÓDULO -->
+      <nav aria-label="Hojas del módulo" class="bg-white border border-slate-200 rounded-xl p-4 mb-8 shadow-xs flex flex-wrap items-center gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-500 mr-1.5">
+          HOJAS DEL MÓDULO:
+        </span>
+        ${mod.sheets.map(s => `
+          <button type="button" onclick="scrollToSheet('hoja-${s.num}')" class="text-left text-xs sm:text-[0.82rem] font-semibold text-excel bg-excel-tint hover:bg-excel hover:text-white border border-excel-border hover:border-excel px-3 py-1.5 rounded-full transition-colors cursor-pointer">
+            Hoja ${s.num}: ${escapeHtml(s.title)}
+          </button>
+        `).join('')}
+      </nav>
+
+      <!-- 5 TARJETAS DE CONTENIDO DEL MÓDULO -->
+      <div class="space-y-8">
+        ${mod.sheets.map(s => `
+          <section id="hoja-${s.num}" class="sheet-target">
+            <div class="grid grid-cols-1 md:grid-cols-[148px_1fr] gap-3 md:gap-5 items-start">
+              <!-- Columna izquierda: Indicador verde -->
+              <div class="md:sticky md:top-20 bg-white border border-slate-200 border-l-4 border-l-excel rounded-xl px-3.5 py-2.5 text-xs font-bold text-excel shadow-xs inline-block w-fit md:w-full">
+                ${s.num} &middot; Módulo ${mod.id}
+              </div>
+
+              <!-- Columna derecha: Tarjeta principal de la hoja -->
+              <article class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+                <header class="px-5 sm:px-7 pt-6 pb-5 border-b border-slate-100 bg-gradient-to-b from-white to-slate-50/60">
+                  <p class="text-xs font-semibold text-excel mb-1">
+                    Microsoft Excel
+                  </p>
+                  <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug mb-3">
+                    ${escapeHtml(s.title)}
+                  </h2>
+                  <div>
+                    <span class="inline-block text-xs font-bold text-excel bg-excel-tint border border-excel-border px-3 py-0.5 rounded-full">
+                      Hoja ${s.num}
+                    </span>
+                  </div>
+                </header>
+
+                <div class="px-5 sm:px-7 py-6 space-y-5">
+                  <!-- Explicación práctica clara -->
+                  <div>
+                    <p class="text-sm sm:text-[0.95rem] text-slate-600 leading-relaxed">
+                      ${escapeHtml(s.explanation)}
+                    </p>
+                  </div>
+
+                  ${s.specialBlock ? `
+                    <!-- Bloque destacado especial en Módulo 1, Hoja 01 -->
+                    <div class="bg-excel-tint/80 border border-excel-border rounded-xl p-4 sm:p-5">
+                      <h3 class="text-sm sm:text-base font-bold text-excel-dark mb-1.5">
+                        ${escapeHtml(s.specialBlock.title)}
+                      </h3>
+                      <p class="text-xs sm:text-sm text-slate-700 leading-relaxed mb-3">
+                        ${escapeHtml(s.specialBlock.description)}
+                      </p>
+                      <ol class="space-y-1.5">
+                        ${s.specialBlock.steps.map((st, idx) => `
+                          <li class="flex items-start gap-2.5 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-excel text-white font-bold text-[11px] shrink-0 mt-0.5">
+                              ${idx + 1}
+                            </span>
+                            <span>${escapeHtml(st)}</span>
+                          </li>
+                        `).join('')}
+                      </ol>
+                    </div>
+                  ` : ''}
+
+                  <!-- Sintaxis o pasos en bloque monoespaciado (sin botón ni etiqueta de copiar) -->
+                  <div class="bg-slate-900 text-slate-100 rounded-xl border border-slate-800 overflow-hidden">
+                    <pre class="p-4 sm:p-5 text-xs sm:text-[0.84rem] font-mono leading-relaxed overflow-x-auto whitespace-pre-wrap text-slate-200">${escapeHtml(s.syntax)}</pre>
+                  </div>
+
+                  <!-- Ejemplo práctico tabulado -->
+                  <div>
+                    <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                      Ejemplo práctico
+                    </div>
+                    <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                      <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead>
+                          <tr class="bg-slate-100/90 border-b border-slate-200 text-slate-700">
+                            ${s.exampleTable.headers.map(h => `
+                              <th class="py-2.5 px-3.5 font-bold whitespace-nowrap">${escapeHtml(h)}</th>
+                            `).join('')}
+                          </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200 bg-white">
+                          ${s.exampleTable.rows.map(row => `
+                            <tr class="hover:bg-slate-50/70">
+                              ${row.map((cell, cIdx) => `
+                                <td class="py-2.5 px-3.5 ${cIdx === 0 ? 'font-semibold text-slate-900' : 'text-slate-600'}">${escapeHtml(cell)}</td>
+                              `).join('')}
+                            </tr>
+                          `).join('')}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  <!-- Consejo profesional -->
+                  <div class="bg-amber-50/80 border border-amber-200/80 rounded-xl p-3.5 sm:p-4 flex items-start gap-3">
+                    <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-amber-100 text-amber-800 font-bold text-xs shrink-0 mt-0.5">
+                      !
+                    </span>
+                    <div>
+                      <div class="text-xs font-bold uppercase tracking-wider text-amber-900 mb-0.5">
+                        Consejo profesional
+                      </div>
+                      <p class="text-xs sm:text-sm text-amber-950/90 leading-relaxed">
+                        ${escapeHtml(s.tip)}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </section>
+        `).join('')}
+      </div>
+
+      <!-- SECCIÓN FINAL DEL MÓDULO (TARJETA DE CIERRE AL PIE DE PÁGINA) -->
+      <section class="mt-10 bg-white border border-slate-200 border-t-4 border-t-excel rounded-2xl p-6 sm:p-8 shadow-xs text-center">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-excel-tint text-excel mb-3">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="12" y1="18" x2="12" y2="12"></line>
+            <polyline points="9 15 12 18 15 15"></polyline>
+          </svg>
+        </div>
+        <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 mb-2">
+          Libro de Práctica del Módulo ${mod.id}
+        </h2>
+        <p class="text-sm text-slate-600 max-w-xl mx-auto mb-6 leading-relaxed">
+          Descarga el archivo de trabajo en formato Excel con las 5 pestañas de ejercicios correspondientes a las hojas de este módulo.
+        </p>
+        <button type="button" onclick="downloadWorkbook(${mod.id})" class="inline-flex items-center justify-center gap-2.5 bg-excel hover:bg-excel-dark text-white font-bold text-sm sm:text-base px-6 py-3.5 rounded-xl shadow-md hover:shadow-lg transition-all cursor-pointer">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Descargar Libro de Práctica (${escapeHtml(mod.fileName)})</span>
+        </button>
+
+        <!-- Enlaces de navegación inferior -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mt-8 pt-5 border-t border-slate-200">
+          <div>
+            ${hasPrev ? `
+              <a href="#m${mod.id - 1}" onclick="handleNavClick(event, ${mod.id - 1})" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-700 hover:text-excel transition-colors">
+                <span>&larr; Módulo anterior</span>
+              </a>
+            ` : `
+              <a href="#inicio" onclick="handleNavClick(event, 'inicio')" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-700 hover:text-excel transition-colors">
+                <span>&larr; Inicio</span>
+              </a>
+            `}
+          </div>
+
+          <div>
+            ${hasNext ? `
+              <a href="#m${mod.id + 1}" onclick="handleNavClick(event, ${mod.id + 1})" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-excel hover:text-excel-dark transition-colors">
+                <span>Siguiente módulo &rarr;</span>
+              </a>
+            ` : ''}
+          </div>
+        </div>
+      </section>
+    </div>
+  `;
+}
+
+function renderRoute() {
+  const rawHash = window.location.hash.replace('#', '').trim().toLowerCase();
+
+  if (!rawHash || rawHash === 'inicio') {
+    if (window.location.hash !== '#inicio') {
+      history.replaceState(null, '', '#inicio');
+    }
+    renderTopNavbar('inicio');
+    renderHomeView();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+
+  const match = rawHash.match(/^m([1-8])$/);
+  if (match) {
+    const modNum = Number(match[1]);
+    if (modNum <= limiteActivo) {
+      renderTopNavbar('m' + modNum);
+      renderModuleView(modNum);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+  }
+
+  // Cualquier módulo > limiteActivo o hash inválido redirige automáticamente a #inicio
+  window.location.hash = 'inicio';
+}
+
+window.addEventListener('hashchange', renderRoute);
+window.addEventListener('DOMContentLoaded', renderRoute);
+  </script>
+</body>
+</html>
